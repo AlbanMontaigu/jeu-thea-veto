@@ -5,7 +5,7 @@ https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bob
 ## Fichiers (où chercher)
 
 - `game.js` : **moteur** — état (`game` : `level`, `hidden`/`revealed`, `soins`/`step`), manche (`poolFor`, `chooseCase`, `trayFor`, `startRound` → arrivée → `ready`), calque du bobo (`showBobo`, `animateBobo`), plateau et mallette (`buildTray`, `buildMallette`, `makeTool`), soin (`useTool`, `refuse`), examen (`examine`, `EXAM_FX`, `zoomBubble`, `reveal`), soins (`CURE_AT` = où va l'outil, `CURES.<outil>` = l'animation, `healBobo` / `done` = soin suivant ou fête), fête (`happy`), tampon (`stamp`), départ (`leave`), aide (`armHelp`, `helpTarget`), niveaux (`drawLevels`, `veto.niveau`), carnet (`openCarnet`, `veto.carnet`). Briques GSAP : `Scope`, `later`, `fly`, `drag`, `pop` / `bump`, `burst` / `sparkle`, `party`, `zzz`.
-- `content.js` : **contenu** — `ANIMALS` (6 doudous), `ZONES` (endroits du corps), `BOBOS` (contrat ci-dessous), `TOOLS` (soins, ordre du plateau), `EXAMS` (mallette), `LEVELS`, `SETTINGS`.
+- `content.js` : **contenu** — `ANIMALS` (6 doudous), `ZONES` (endroits du corps, dont `nez`, `oeil`, `cou`), `BOBOS` (25, contrat ci-dessous), `TOOLS` (soins, ordre du plateau), `EXAMS` (mallette), `LEVELS`, `SETTINGS`.
 - `art.js` : **dessins** SVG — `animalSVG(id)` / `HEAD` (calques `.bobo`, `.face`, `.soins`), `EARS` / `TAILS`, `FACES`, `BOBO_ART` (bobo visible), `HINT_ART` (indices), `ZOOM_ART` / `ZOOM_OK` (bulle d'examen), `TOOL_ICON` (soins + examens), soins posés `PLASTER`, `BANDAGE`, `LINGE`, `BLANKET`, effets `BUBBLE`, `SNOW`, `ZZZ`, `STAMP`…
 - `style.css` : la bande du haut (kit, pastilles de niveau, carnet), le cabinet (paysage : mallette | table | plateau ; portrait : mallette | table, plateau en bas ; `--outil` selon le niveau, colonnes du plateau `--cl` / `--cp` posées par le moteur), le carnet.
 - `sounds/` : bruitages et cris fabriqués par `tools/make-sounds.py` (synthèse, aucune voix).
@@ -27,6 +27,8 @@ https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bob
 - Ajouter un animal = une ligne `ANIMALS` (+ une forme `EARS` / `TAILS` si nouvelle, + un cri dans `make-sounds.py` et `sw.js`). Le moteur ne bouge pas.
 - Ajouter un bobo = `BOBOS` + `BOBO_ART` (+ `HINT_ART` / `ZOOM_ART` s'il se cache) ; un nouvel outil de soin = `TOOLS` + `TOOL_ICON` + `CURE_AT` + `CURES` (qui finit par `done`, et efface le bobo par `healBobo`, qui ne fait que pâlir s'il reste un soin).
 - Soin refusé si ce n'est pas `soins[step]` (mauvais outil ou pas dans l'ordre) ; tout soin est refusé tant que le bobo caché n'est pas examiné (la mallette sautille).
+- Formes de soin partagées : `geste(f, to, move, opts)` (l'outil fait son geste, le bobo s'efface) et `pose(f, to, html)` (l'outil reste sur le doudou : `LUNETTES`, `CHAPEAU`, `ECHARPE`, `BOUILLOTTE`). Un nouveau soin tient souvent en une ligne de `CURES`.
+- `done()` force le bobo pâli (.45) au soin suivant, et `reveal()` le montre d'un « pop » (échelle) et non d'un fondu : le test tourne à ×20 et une image sautée laissait le bobo vif ou invisible.
 - Le pansement se pose **sur la tache** (partie du corps), le bandage s'enroule autour de la patte, la glace sur la bosse, le linge sur le front, sirop et brosse à la bouche.
 - Liens directs pour tester : `#a=chien&b=coupure&z=patte&n=3` (`n` = niveau, forcé sans être gardé).
 

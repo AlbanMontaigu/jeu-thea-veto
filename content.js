@@ -25,6 +25,9 @@ const ZONES = {
   bouche:   () => [100, 106],
   joue:     () => [132, 96],
   poitrine: () => [100, 132],
+  nez:      () => [100, 89],
+  oeil:     () => [80, 70],
+  cou:      () => [100, 124],
 };
 
 /* Les bobos. Contrat d'un bobo (le moteur ne lit que ça) :
@@ -50,10 +53,25 @@ const BOBOS = {
   peur:    { zone: 'poitrine', soins: ['calin'], hint: 'tremble', exam: { stetho: 'poitrine' }, snd: 'coeurvite' },
   triste:  { soins: ['calin'], snd: 'snif' },
   fatigue: { soins: ['couverture'] },
+  /* 11 bobos ajoutés le 29/11/2026 (Alban : « des nouveaux bobos et des traitements différents à chaque niveau ») :
+     tous cachés aux niveaux 2-3 (examen), presque tous à deux soins au niveau 3, chacun avec au moins un soin nouveau. */
+  rhume:      { zone: 'nez', soins: ['serum', 'mouchoir'], main: 'mouchoir', hint: 'atchoum', exam: { lampe: 'nez' }, snd: 'snif' },
+  poussiere:  { zone: 'oeil', soins: ['collyre'], hint: 'frotte', exam: { lampe: 'oeil' } },
+  flou:       { zone: 'oeil', soins: ['lunettes'], hint: 'plisse', exam: { loupe: 'oeil' } },
+  piqure:     { zone: 'queue', soins: ['pince', 'baume'], main: 'baume', hint: 'aie', exam: { loupe: 'queue' } },
+  coupSoleil: { zone: 'tete', soins: ['apresoleil', 'chapeau'], main: 'apresoleil', hint: 'soleil', exam: { loupe: 'tete' } },
+  hoquet:     { zone: 'poitrine', soins: ['eau'], hint: 'hic', exam: { stetho: 'poitrine' } },
+  malVentre:  { zone: 'ventre', soins: ['bouillotte', 'tasse'], main: 'bouillotte', hint: 'ventre', exam: { stetho: 'ventre' }, snd: 'gargouille' },
+  poux:       { zone: 'tete', soins: ['shampoing', 'peigne'], main: 'peigne', hint: 'grattetete', exam: { loupe: 'tete' } },
+  griffes:    { zone: 'patte', soins: ['coupeOngles', 'lime'], main: 'coupeOngles', hint: 'aie', exam: { loupe: 'patte' } },
+  tique:      { zone: 'oreille', soins: ['tireTique', 'desinfectant'], main: 'tireTique', hint: 'aie', exam: { loupe: 'oreille' } },
+  froid:      { zone: 'cou', soins: ['echarpe', 'tasse'], main: 'echarpe', hint: 'tremble', exam: { thermometre: 'bouche' } },
 };
 
 /* Les outils de soin, dans l'ordre du plateau (chaque doudou n'en montre qu'une partie : ses soins + des leurres). */
-const TOOLS = ['desinfectant', 'pansement', 'pince', 'glace', 'bandage', 'creme', 'linge', 'sirop', 'cotonTige', 'brosse', 'bain', 'biberon', 'calin', 'couverture'];
+const TOOLS = ['desinfectant', 'pansement', 'pince', 'tireTique', 'coupeOngles', 'lime', 'glace', 'bandage', 'creme', 'baume', 'apresoleil',
+  'linge', 'sirop', 'serum', 'mouchoir', 'collyre', 'lunettes', 'cotonTige', 'brosse', 'bain', 'shampoing', 'peigne',
+  'biberon', 'eau', 'tasse', 'bouillotte', 'calin', 'couverture', 'echarpe', 'chapeau'];
 
 /* La mallette d'examen (niveaux 2 et 3), toujours complète. spot = où va l'outil quand il n'y a rien à trouver avec lui. */
 const EXAMS = {

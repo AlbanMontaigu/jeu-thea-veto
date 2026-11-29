@@ -142,6 +142,32 @@ const BOBO_ART = {
   peur: () => `<g class="anim-beat" data-o="100 134"><path transform="translate(86 120) scale(.28)" d="${HEART_D}" fill="#ff3b5c"/></g>${SHIVER}`,
   fatigue: () => `<g fill="none" stroke="#9b7bd1" stroke-width="3" stroke-linecap="round" opacity=".85"><path d="M71 83 q9 6 18 0"/><path d="M111 83 q9 6 18 0"/></g>
     ${THOUGHT(`<path d="M170 -18 a11 11 0 1 0 12 18 a8 8 0 1 1 -12 -18z" fill="#ffd23f"/>${miniStar(188, -12, 4, '#ffd23f')}`)}`,
+  /* --- ajoutés le 29/11/2026 --- */
+  rhume: () => `<g class="anim-pulse" data-o="100 89"><ellipse cx="100" cy="89" rx="13" ry="10" fill="#ff5c5c" opacity=".55"/></g>
+    <g class="anim-sweat" fill="#cdeeff" stroke="#7cc8ff" stroke-width="1.5"><path d="M95 95 q6 11 0 16 q-6 -5 0 -16z"/></g>${SNEEZE}`,
+  poussiere: () => `<g class="anim-pulse" data-o="80 70"><circle cx="80" cy="70" r="15" fill="#ff5c5c" opacity=".4"/></g>
+    <g class="anim-tears" fill="#6ec3ff"><path d="M74 80 q5 9 0 13 q-5 -4 0 -13z"/></g><circle cx="86" cy="64" r="2.6" fill="#7d6b5a"/>`,
+  flou: () => `<g fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round" opacity=".6"><path d="M64 60 l-6 -4 M64 80 l-6 4 M136 60 l6 -4 M136 80 l6 4"/></g>
+    ${THOUGHT(`<g opacity=".55">${miniStar(170, -6, 11, '#ffb703')}</g><g opacity=".45">${miniStar(182, -4, 11, '#ffd23f')}</g>`)}`,
+  piqure: a => { const [x, y] = ANIMALS[a].tailPt; return `<g class="anim-pulse" data-o="${x} ${y}"><circle cx="${x}" cy="${y}" r="13" fill="#ff5c5c" opacity=".45"/><circle cx="${x}" cy="${y}" r="7" fill="#ff8a8a"/></g>
+    <g class="echarde"><path d="M${x} ${y} l7 -9" stroke="#2b2118" stroke-width="3" stroke-linecap="round"/></g>${BEE(x + 26, y - 30)}`; },
+  coupSoleil: () => `<g class="anim-pulse" data-o="100 44"><ellipse cx="100" cy="44" rx="36" ry="17" fill="#ff5c3b" opacity=".45"/></g>
+    <circle cx="66" cy="94" r="10" fill="#ff5c3b" opacity=".45"/><circle cx="134" cy="94" r="10" fill="#ff5c3b" opacity=".45"/>
+    <g class="anim-spin" data-o="160 4">${SUN(160, 4, 13)}</g>`,
+  hoquet: () => `<g class="anim-beat" data-o="100 134"><circle cx="100" cy="134" r="10" fill="#7cc8ff" opacity=".55"/></g>
+    <g class="anim-bubble" fill="#e8f6ff" stroke="#9fd8ff" stroke-width="2"><circle cx="124" cy="104" r="4"/><circle cx="136" cy="92" r="6"/><circle cx="150" cy="78" r="8"/></g>`,
+  malVentre: () => `<g class="anim-tummy" fill="none" stroke="#5fae5a" stroke-width="3" stroke-linecap="round" opacity=".85">
+      <path d="M100 160 m-4 0 a4 4 0 1 1 8 0 a8 8 0 1 1 -16 0 a12 12 0 1 1 24 0"/></g>
+    <g class="anim-sweat" fill="#7cc8ff" stroke="#fff" stroke-width="1.5"><path d="M150 50 q6 10 0 14 q-6 -4 0 -14z"/></g>`,
+  poux: () => `<g class="anim-hop">${[[82, 40], [106, 32], [124, 48], [94, 52]].map(([x, y]) => BUG(x, y, .8)).join('')}</g>`,
+  griffes: () => `<g class="anim-pulse" data-o="80 206"><ellipse cx="80" cy="206" rx="16" ry="10" fill="#ff8a8a" opacity=".35"/></g>
+    <g class="griffe" stroke="#e8d3a6" stroke-width="5" stroke-linecap="round"><path d="M70 212 q-4 10 -10 16"/><path d="M80 215 q0 11 -4 18"/><path d="M90 212 q4 10 2 17"/></g>
+    <g class="griffe" stroke="#7a6640" stroke-width="1.5" stroke-linecap="round" fill="none"><path d="M70 212 q-4 10 -10 16"/><path d="M80 215 q0 11 -4 18"/><path d="M90 212 q4 10 2 17"/></g>`,
+  tique: a => { const [x, y] = ANIMALS[a].earPt; return `<g class="anim-pulse" data-o="${x} ${y}"><circle cx="${x}" cy="${y}" r="12" fill="#ff8a8a" opacity=".4"/></g>
+    <g class="tique">${TICK(x, y, 1)}</g>${OUCH(x, y)}`; },
+  froid: () => `<ellipse cx="100" cy="89" rx="11" ry="8" fill="#7cc8ff" opacity=".6"/>
+    <circle cx="66" cy="94" r="10" fill="#9fd8ff" opacity=".5"/><circle cx="134" cy="94" r="10" fill="#9fd8ff" opacity=".5"/>
+    ${SHIVER}<g class="anim-spin" data-o="40 30">${FLAKE(40, 30, 9)}</g><g class="anim-spin" data-o="164 40">${FLAKE(164, 40, 7)}</g>`,
 };
 /* Petits morceaux de dessin partagés */
 const HEART_D = 'M50 88 C10 62 6 36 22 22 C36 10 48 20 50 30 C52 20 64 10 78 22 C94 36 90 62 50 88Z';
@@ -154,6 +180,14 @@ const BUG = (x, y, s = 1) => `<g class="puce"><g transform="translate(${x} ${y})
   <path d="M-2 0 l-3 -4 M-2 1 l-5 1 M-1 2 l-3 4 M2 0 l3 -4 M2 1 l5 1 M1 2 l3 4"/></g><ellipse rx="4.5" ry="3.2" fill="#3a2a1a"/><circle cx="-4.5" cy="-1.5" r="2.2" fill="#3a2a1a"/></g></g>`;
 const TOOTH = `<path d="M-10 -10 q10 -5 20 0 q3 10 -2 20 l-3 -7 h-4 l-3 7 q-5 -10 -8 -20z" fill="#fff" stroke="#8aa0b8" stroke-width="2"/>
   <circle cx="3" cy="-4" r="3.5" fill="#6b4226"/><g stroke="#e63946" stroke-width="2.5" stroke-linecap="round"><path d="M-14 -14 l-4 -4 M14 -14 l4 -4"/></g>`;
+const SNEEZE = `<g class="anim-puff" fill="#d6ecff"><circle cx="78" cy="96" r="4"/><circle cx="66" cy="92" r="6"/><circle cx="52" cy="98" r="7"/></g>`;
+const SUN = (x, y, r) => `<g fill="#ffd23f"><circle cx="${x}" cy="${y}" r="${r}"/>${Array.from({ length: 8 }, (_, i) => { const a = i * Math.PI / 4;
+  return `<path d="M${(x + Math.cos(a) * r * 1.3).toFixed(1)} ${(y + Math.sin(a) * r * 1.3).toFixed(1)} L${(x + Math.cos(a) * r * 1.8).toFixed(1)} ${(y + Math.sin(a) * r * 1.8).toFixed(1)}" stroke="#ffb703" stroke-width="3" stroke-linecap="round"/>`; }).join('')}</g>`;
+const FLAKE = (x, y, r) => `<g stroke="#7ed4ff" stroke-width="2.5" stroke-linecap="round">${[0, 60, 120].map(d => `<path d="M${x} ${y - r} V${y + r}" transform="rotate(${d} ${x} ${y})"/>`).join('')}</g>`;
+const BEE = (x, y) => `<g class="anim-bubble"><ellipse cx="${x}" cy="${y}" rx="7" ry="5" fill="#ffd23f" stroke="${INK}" stroke-width="1.5"/>
+  <path d="M${x - 2} ${y - 5} v10 M${x + 2} ${y - 5} v10" stroke="${INK}" stroke-width="2"/><ellipse cx="${x - 2}" cy="${y - 8}" rx="4" ry="3" fill="#e8f6ff" opacity=".9"/><ellipse cx="${x + 3}" cy="${y - 8}" rx="4" ry="3" fill="#e8f6ff" opacity=".9"/></g>`;
+const TICK = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})"><g stroke="#3a2a1a" stroke-width="1.4" stroke-linecap="round" fill="none">
+  <path d="M-4 -2 l-5 -3 M-4 1 l-6 0 M-4 3 l-5 3 M4 -2 l5 -3 M4 1 l6 0 M4 3 l5 3"/></g><ellipse cy="1" rx="5.5" ry="6.5" fill="#5a3a2a"/><circle cy="-6" r="2.4" fill="#3a2a1a"/></g>`;
 const PUFFS = `<g class="anim-puff" fill="#c9d3e0"><circle cx="72" cy="116" r="5"/><circle cx="60" cy="110" r="7"/><circle cx="46" cy="118" r="8"/></g>`;
 const SHIVER = `<g class="anim-shiver" fill="none" stroke="#7cc8ff" stroke-width="3" stroke-linecap="round">
   <path d="M40 118 q-6 6 0 12 q6 6 0 12"/><path d="M30 124 q-5 5 0 10 q5 5 0 10"/><path d="M160 118 q6 6 0 12 q-6 6 0 12"/><path d="M170 124 q5 5 0 10 q-5 5 0 10"/></g>`;
@@ -174,6 +208,14 @@ const HINT_ART = {
   ventre: id => `<g class="anim-tummy" fill="none" stroke="#a0522d" stroke-width="2.5" stroke-linecap="round" opacity=".75">
       <path d="M76 146 l-6 -4 M76 176 l-6 4"/></g>${PAW(ANIMALS[id], 112, 160)}`,
   tremble: () => SHIVER + `<path class="anim-ouch" d="M150 40 q6 10 0 14 q-6 -4 0 -14z" fill="#7cc8ff" stroke="#fff" stroke-width="1.5"/>`,
+  atchoum: id => PAW(ANIMALS[id], 116, 100) + SNEEZE,
+  frotte: id => PAW(ANIMALS[id], 84, 78),
+  plisse: () => `<g class="anim-ouch" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"><path d="M62 58 l-8 -5 M62 82 l-8 5 M138 58 l8 -5 M138 82 l8 5"/></g>`,
+  soleil: () => `<g class="anim-spin" data-o="160 4">${SUN(160, 4, 13)}</g><g class="anim-sweat" fill="#7cc8ff" stroke="#fff" stroke-width="1.5"><path d="M48 42 q6 10 0 14 q-6 -4 0 -14z"/></g>`,
+  hic: () => `<g class="anim-beat" data-o="100 134"><circle cx="100" cy="134" r="7" fill="#9fd8ff" opacity=".6"/></g>
+    <g class="anim-ouch" stroke="#8aa0b8" stroke-width="2.5" stroke-linecap="round"><path d="M124 100 l7 -4 M126 108 h8"/></g>`,
+  grattetete: id => `<g class="anim-ouch" fill="none" stroke="${ANIMALS[id].dark}" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M86 22 l6 -8 M100 18 v-9 M114 22 l-6 -8"/></g>
+    ${PAW(ANIMALS[id], 116, 40).replace('anim-paw', 'anim-scratch')}`,
 };
 
 /* La bulle d'examen (viewBox 0 0 100 100, découpée en rond par le moteur). Classes animées : z-beat, z-hop, z-wave, z-mercure. */
@@ -212,6 +254,31 @@ const ZOOM_ART = {
     <path d="M30 80 h40 q-2 14 -20 14 q-18 0 -20 -14z" fill="#f4a261" stroke="#b5651d" stroke-width="2.5"/>`,
   peur: () => `<rect width="100" height="100" fill="#ffeef1"/>${WAVE(WAVE_FAST, '#e63946')}
     <g class="z-beat" data-o="78 22"><path transform="translate(66 10) scale(.24)" d="${HEART_D}" fill="#ff3b5c"/></g>`,
+  rhume: id => `<rect width="100" height="100" fill="#ffd6dc"/><path d="M0 0 L100 0 L60 50 Z" fill="#fff9a8" opacity=".6"/>
+    <ellipse cx="50" cy="44" rx="40" ry="30" fill="${ANIMALS[id].dark}"/><ellipse cx="34" cy="52" rx="10" ry="13" fill="#2b2118"/><ellipse cx="66" cy="52" rx="10" ry="13" fill="#2b2118"/>
+    <g class="z-beat" data-o="34 72"><path d="M34 62 q10 16 0 22 q-10 -6 0 -22z" fill="#cdeeff" stroke="#7cc8ff" stroke-width="2"/></g>`,
+  poussiere: () => `<rect width="100" height="100" fill="#fff4cc"/><path d="M0 0 L100 0 L60 50 Z" fill="#fff9a8" opacity=".7"/>
+    <ellipse cx="50" cy="52" rx="44" ry="30" fill="#fff"/><g stroke="#ff5c5c" stroke-width="2" fill="none" opacity=".8"><path d="M10 50 q10 -4 16 2 M90 46 q-10 4 -16 -2 M14 62 q8 2 12 -4"/></g>
+    <circle cx="50" cy="52" r="20" fill="#6b4226"/><circle cx="50" cy="52" r="9" fill="#2b2118"/><circle cx="44" cy="46" r="4" fill="#fff"/>
+    <g class="z-beat" data-o="70 40"><circle cx="70" cy="40" r="6" fill="#8d7b68"/><circle cx="76" cy="46" r="3" fill="#a3927f"/></g>`,
+  flou: () => `<rect width="100" height="100" fill="#eef6ff"/><g opacity=".5">${miniStar(42, 48, 26, '#ffb703')}</g><g opacity=".45">${miniStar(58, 54, 26, '#ffd23f')}</g>
+    <g class="z-wave" data-p="25"><path d="M-25 86 q12.5 -8 25 0 t25 0 t25 0 t25 0 t25 0" fill="none" stroke="#9fb3c8" stroke-width="4"/></g>`,
+  piqure: id => `${FUR(ANIMALS[id])}<g class="z-beat" data-o="50 58"><circle cx="50" cy="58" r="22" fill="#ff8a8a" opacity=".6"/></g><circle cx="50" cy="58" r="12" fill="#ff5c5c"/>
+    <path d="M50 58 L64 36" stroke="#2b2118" stroke-width="5" stroke-linecap="round"/><path d="M60 40 l8 -8" stroke="#2b2118" stroke-width="2"/>`,
+  coupSoleil: id => `<rect width="100" height="100" fill="#ff9e80"/><g fill="#fff3ea" opacity=".9"><path d="M18 30 q8 -6 14 2 q-6 6 -14 -2z"/><path d="M60 62 q10 -6 16 2 q-8 8 -16 -2z"/><path d="M30 74 q6 -4 10 2 q-4 4 -10 -2z"/></g>
+    <g class="z-beat" data-o="76 22">${SUN(76, 22, 11)}</g>`,
+  hoquet: () => `<rect width="100" height="100" fill="#eef6ff"/>${WAVE('M-25 60 h14 l3 -34 l3 34 h19 l3 -34 l3 34 h19 l3 -34 l3 34 h19 l3 -34 l3 34 h19 l3 -34 l3 34 h14', '#5fa8e8')}
+    <g class="z-beat" data-o="76 20" fill="#e8f6ff" stroke="#9fd8ff" stroke-width="2.5"><circle cx="70" cy="22" r="6"/><circle cx="84" cy="16" r="8"/></g>`,
+  malVentre: () => `<rect width="100" height="100" fill="#eefaf0"/>${WAVE(WAVE_GLOU, '#5fae5a', 30)}
+    <g class="z-beat" data-o="50 78" fill="none" stroke="#5fae5a" stroke-width="4" stroke-linecap="round"><path d="M50 78 m-4 0 a4 4 0 1 1 8 0 a8 8 0 1 1 -16 0 a12 12 0 1 1 24 0"/></g>`,
+  poux: id => `${FUR(ANIMALS[id])}<g class="z-hop">${BUG(32, 38, 2.6)}${BUG(66, 62, 3)}</g><g fill="#fff" stroke="#c9d3e0" stroke-width="1.5"><ellipse cx="24" cy="74" rx="3" ry="4.5"/><ellipse cx="74" cy="28" rx="3" ry="4.5"/><ellipse cx="50" cy="82" rx="3" ry="4.5"/></g>`,
+  griffes: id => { const a = ANIMALS[id]; return `${FUR(a)}<ellipse cx="50" cy="40" rx="36" ry="26" fill="${a.fur}"/>
+    <g class="z-beat" data-o="50 74" stroke="#d9bf85" stroke-width="8" stroke-linecap="round" fill="none"><path d="M30 58 q-6 18 -16 30"/><path d="M50 62 q0 20 -6 34"/><path d="M70 58 q6 18 4 32"/></g>`; },
+  tique: id => `<rect width="100" height="100" fill="${ANIMALS[id].fur}"/><circle cx="50" cy="50" r="36" fill="#f7a8b8"/><g class="z-beat" data-o="50 50">${TICK(50, 50, 4)}</g>`,
+  froid: () => `<rect width="100" height="100" fill="#d6eeff"/>
+    <rect x="42" y="8" width="16" height="72" rx="8" fill="#fff" stroke="#8aa0b8" stroke-width="3"/>
+    <rect class="z-mercure" x="46" y="72" width="8" height="10" rx="4" fill="#4a90c8"/><circle cx="50" cy="84" r="11" fill="#4a90c8" stroke="#8aa0b8" stroke-width="3"/>
+    <g class="z-beat" data-o="22 26">${FLAKE(22, 26, 12)}</g><g class="z-beat" data-o="80 60">${FLAKE(80, 60, 9)}</g>`,
 };
 /* Rien à trouver avec cet outil ici : tout va bien. */
 const ZOOM_OK = {
@@ -275,6 +342,42 @@ const TOOL_ICON = {
   couverture: `<svg viewBox="0 0 100 100"><rect x="12" y="18" width="46" height="28" rx="12" fill="#fff" stroke="#c9d3e0" stroke-width="3"/>
       <path d="M8 42 h84 v36 q0 10 -10 10 h-64 q-10 0 -10 -10z" fill="#b39ddb" stroke="#7e57c2" stroke-width="3"/><path d="M8 54 h84" stroke="#d1c4e9" stroke-width="5"/>
       ${miniStar(30, 72, 6, '#ffd23f')}${miniStar(70, 70, 5, '#ffd23f')}<path d="M74 14 a10 10 0 1 0 10 14 a7 7 0 1 1 -10 -14z" fill="#ffd23f"/></svg>`,
+  tireTique: `<svg viewBox="0 0 100 100"><g transform="rotate(-35 50 50)"><rect x="42" y="34" width="16" height="60" rx="8" fill="#ff8a3d" stroke="#c95f17" stroke-width="3"/>
+      <path d="M38 36 L44 6 h12 L62 36z" fill="#dfe5ec" stroke="#7d8a99" stroke-width="3" stroke-linejoin="round"/><path d="M45 6 L50 20 L55 6" fill="#fff" stroke="#7d8a99" stroke-width="2.5"/></g></svg>`,
+  coupeOngles: `<svg viewBox="0 0 100 100"><g transform="rotate(-20 50 50)"><rect x="12" y="44" width="70" height="12" rx="6" fill="#c7d0db" stroke="#7d8a99" stroke-width="3"/>
+      <rect x="12" y="58" width="70" height="12" rx="6" fill="#c7d0db" stroke="#7d8a99" stroke-width="3"/><path d="M78 50 L30 30 L22 34" fill="none" stroke="#5fa8e8" stroke-width="7" stroke-linecap="round"/>
+      <circle cx="76" cy="57" r="5" fill="#7d8a99"/></g></svg>`,
+  lime: `<svg viewBox="0 0 100 100"><g transform="rotate(-40 50 50)"><rect x="40" y="6" width="20" height="88" rx="10" fill="#ff8fb1" stroke="#d6537a" stroke-width="3"/>
+      <g fill="#fff" opacity=".7">${[18, 28, 38, 48, 58, 68, 78].map(y => `<circle cx="46" cy="${y}" r="2"/><circle cx="54" cy="${y + 5}" r="2"/>`).join('')}</g></g></svg>`,
+  baume: `<svg viewBox="0 0 100 100"><g transform="rotate(-30 50 50)"><rect x="34" y="34" width="32" height="58" rx="8" fill="#7ed37e" stroke="#3f8f3f" stroke-width="3"/>
+      <circle cx="50" cy="28" r="11" fill="#fff" stroke="#3f8f3f" stroke-width="3"/><path d="M42 58 q8 -10 16 0 q-8 10 -16 0z" fill="#d8f5d8"/></g></svg>`,
+  apresoleil: `<svg viewBox="0 0 100 100"><g transform="rotate(-25 50 50)"><path d="M30 22 h40 l-6 58 h-28z" fill="#ffb347" stroke="#d9771c" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="40" y="80" width="20" height="12" rx="3" fill="#fff" stroke="#d9771c" stroke-width="2"/>${SUN(50, 46, 8)}</g></svg>`,
+  serum: `<svg viewBox="0 0 100 100"><g transform="rotate(-25 50 50)"><path d="M50 8 q20 34 20 54 a20 20 0 0 1 -40 0 q0 -20 20 -54z" fill="#e8f6ff" stroke="#4a90c8" stroke-width="3"/>
+      <path d="M38 64 a12 12 0 0 0 24 0" fill="#9fd8ff"/><rect x="44" y="4" width="12" height="10" rx="3" fill="#4a90c8"/></g></svg>`,
+  mouchoir: `<svg viewBox="0 0 100 100"><path d="M14 28 L86 20 L82 84 L18 88Z" fill="#fff" stroke="#9fd8ff" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M22 36 L78 30 L75 76 L25 80Z" fill="none" stroke="#e8f6ff" stroke-width="3"/><path d="M50 20 q10 -14 20 -4" fill="#fff" stroke="#9fd8ff" stroke-width="3"/></svg>`,
+  collyre: `<svg viewBox="0 0 100 100"><g transform="rotate(25 50 50)"><rect x="32" y="40" width="36" height="50" rx="10" fill="#d2f4f0" stroke="#2a9d8f" stroke-width="3"/>
+      <path d="M40 40 L46 16 h8 L60 40z" fill="#2a9d8f"/><path d="M42 62 h16" stroke="#2a9d8f" stroke-width="4" stroke-linecap="round"/></g>
+      <path d="M20 84 q6 10 0 14 q-6 -4 0 -14z" fill="#6ec3ff"/></svg>`,
+  lunettes: `<svg viewBox="0 0 100 100"><g fill="#bfe6fa" fill-opacity=".5" stroke="#e63946" stroke-width="6"><circle cx="28" cy="54" r="18"/><circle cx="72" cy="54" r="18"/></g>
+      <path d="M46 52 q4 -6 8 0" fill="none" stroke="#e63946" stroke-width="5"/><path d="M22 44 q4 -6 10 -4 M66 44 q4 -6 10 -4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  shampoing: `<svg viewBox="0 0 100 100"><rect x="30" y="34" width="40" height="58" rx="12" fill="#c9a7f2" stroke="#7e57c2" stroke-width="3"/><rect x="40" y="18" width="20" height="18" rx="4" fill="#7e57c2"/>
+      <path d="M50 18 v-8 h14" fill="none" stroke="#7e57c2" stroke-width="5" stroke-linecap="round"/>
+      <g fill="#fff" stroke="#c9d3e0" stroke-width="2"><circle cx="44" cy="60" r="7"/><circle cx="58" cy="70" r="5"/><circle cx="80" cy="16" r="6"/></g></svg>`,
+  peigne: `<svg viewBox="0 0 100 100"><g transform="rotate(-20 50 50)"><rect x="8" y="30" width="84" height="16" rx="6" fill="#ffb703" stroke="#c98d00" stroke-width="3"/>
+      <g stroke="#ffb703" stroke-width="5" stroke-linecap="round">${[16, 26, 36, 46, 56, 66, 76, 86].map(x => `<path d="M${x} 46 v26"/>`).join('')}</g></g></svg>`,
+  eau: `<svg viewBox="0 0 100 100"><g transform="rotate(-10 50 50)"><path d="M26 14 h48 l-6 76 h-36z" fill="#eef6ff" stroke="#8aa0b8" stroke-width="3" stroke-linejoin="round"/>
+      <rect class="liquide" x="31" y="34" width="38" height="54" fill="#7ec8f0" opacity=".8"/><path d="M36 22 v14" stroke="#fff" stroke-width="4" stroke-linecap="round"/></g></svg>`,
+  tasse: `<svg viewBox="0 0 100 100"><path d="M18 38 h52 v34 q0 18 -18 18 h-16 q-18 0 -18 -18z" fill="#fff" stroke="#c98d55" stroke-width="3"/>
+      <rect class="liquide" x="22" y="42" width="44" height="12" rx="3" fill="#8b5a2b"/><path d="M70 48 q16 0 16 12 q0 12 -16 12" fill="none" stroke="#c98d55" stroke-width="5"/>
+      <g fill="none" stroke="#c9d3e0" stroke-width="4" stroke-linecap="round"><path d="M34 30 q-6 -8 0 -16 q6 -8 0 -14"/><path d="M52 30 q-6 -8 0 -16"/></g></svg>`,
+  bouillotte: `<svg viewBox="0 0 100 100"><g transform="rotate(-15 50 50)"><rect x="18" y="30" width="64" height="58" rx="18" fill="#ff6b6b" stroke="#c0392b" stroke-width="3"/>
+      <rect x="40" y="14" width="20" height="18" rx="4" fill="#c0392b"/><path d="M30 50 h40 M30 62 h40 M30 74 h40" stroke="#ff9e9e" stroke-width="4" stroke-linecap="round"/></g></svg>`,
+  echarpe: `<svg viewBox="0 0 100 100"><path d="M10 30 Q50 48 90 30 L90 48 Q50 66 10 48Z" fill="#e63946" stroke="#a4161a" stroke-width="3"/>
+      <path d="M62 50 L70 92 L84 88 L78 46Z" fill="#e63946" stroke="#a4161a" stroke-width="3"/><g stroke="#fff" stroke-width="4"><path d="M30 40 v12 M50 44 v12 M66 64 l12 -3 M68 76 l12 -3"/></g></svg>`,
+  chapeau: `<svg viewBox="0 0 100 100"><ellipse cx="50" cy="66" rx="44" ry="14" fill="#f4c95d" stroke="#c99a2e" stroke-width="3"/>
+      <path d="M26 64 Q26 22 50 22 Q74 22 74 64Z" fill="#f4c95d" stroke="#c99a2e" stroke-width="3"/><path d="M27 54 Q50 60 73 54 L74 62 Q50 68 26 62Z" fill="#e63946"/></svg>`,
   loupe: `<svg viewBox="0 0 100 100"><path d="M60 60 L88 88" stroke="#8b5a2b" stroke-width="13" stroke-linecap="round"/>
       <circle cx="40" cy="40" r="28" fill="#e8f6ff" stroke="#5d6b7a" stroke-width="7"/><path d="M26 32 q6 -12 18 -12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/></svg>`,
   stetho: `<svg viewBox="0 0 100 100"><path d="M28 10 v26 q0 22 22 22 q22 0 22 -22 v-26" fill="none" stroke="#5d6b7a" stroke-width="6" stroke-linecap="round"/>
@@ -291,6 +394,15 @@ const BANDAGE = (x, y) => `<g class="bandage">${[-13, -5, 3, 11].map(dy => `<g c
   transform="rotate(-8 ${x} ${y + dy})" fill="#fff" stroke="#c9d3e0" stroke-width="1.5"/></g>`).join('')}</g>`;
 const BLANKET = `<g class="blanket"><path d="M34 150 Q100 134 166 150 L172 216 Q100 230 28 216Z" fill="#b39ddb" stroke="#7e57c2" stroke-width="3"/>
   <path d="M38 162 Q100 148 162 162" stroke="#d1c4e9" stroke-width="5" fill="none"/>${miniStar(70, 190, 6, '#ffd23f')}${miniStar(126, 196, 5, '#ffd23f')}${miniStar(100, 178, 4, '#ffd23f')}</g>`;
+const LUNETTES = `<g class="lunettes"><g fill="#bfe6fa" fill-opacity=".35" stroke="#e63946" stroke-width="4"><circle cx="80" cy="70" r="15"/><circle cx="120" cy="70" r="15"/></g>
+  <path d="M95 69 q5 -5 10 0" fill="none" stroke="#e63946" stroke-width="3.5"/><path d="M65 67 l-14 -5 M135 67 l14 -5" stroke="#e63946" stroke-width="3.5" stroke-linecap="round"/></g>`;
+const CHAPEAU = `<g class="chapeau"><ellipse cx="100" cy="32" rx="60" ry="13" fill="#f4c95d" stroke="#c99a2e" stroke-width="2.5"/>
+  <path d="M70 31 Q70 -4 100 -4 Q130 -4 130 31Z" fill="#f4c95d" stroke="#c99a2e" stroke-width="2.5"/><path d="M71 20 Q100 26 129 20 L130 29 Q100 35 70 29Z" fill="#e63946"/></g>`;
+const ECHARPE = `<g class="echarpe"><path d="M56 116 Q100 136 144 116 L146 132 Q100 152 54 132Z" fill="#e63946" stroke="#a4161a" stroke-width="2"/>
+  <path d="M120 134 L126 168 L140 165 L134 130Z" fill="#e63946" stroke="#a4161a" stroke-width="2"/>
+  <g stroke="#fff" stroke-width="3"><path d="M76 124 v12 M100 128 v12 M124 124 v12 M124 150 l12 -2 M126 160 l12 -2"/></g></g>`;
+const BOUILLOTTE = `<g class="bouillotte"><g transform="translate(100 164) rotate(-10)"><rect x="-26" y="-20" width="52" height="40" rx="14" fill="#ff6b6b" stroke="#c0392b" stroke-width="2.5"/>
+  <rect x="-7" y="-30" width="14" height="12" rx="3" fill="#c0392b"/><path d="M-16 -6 h32 M-16 4 h32 M-16 14 h32" stroke="#ff9e9e" stroke-width="3" stroke-linecap="round"/></g></g>`;
 const ZZZ = c => `<svg viewBox="0 0 100 100"><path d="M24 24 h44 l-44 50 h48" fill="none" stroke="${c}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BUBBLE = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="#e8f6ff" fill-opacity=".75" stroke="#9fd8ff" stroke-width="5"/>
   <path d="M28 36 q6 -12 18 -14" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/></svg>`;

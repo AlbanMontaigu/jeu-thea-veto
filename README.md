@@ -10,7 +10,7 @@ Un doudou arrive en sautillant sur la table d'examen, l'air triste. Trois niveau
 - **Niveau 2** : le doudou montre seulement un **indice** (il se tient la patte ou la joue, se gratte, tousse, tremble, se tient le ventre, frissonne). On l'**examine** avec un outil de la **mallette rouge** (loupe, stéthoscope, lampe, thermomètre) : l'outil va sur lui et une bulle grossie montre ce qu'il y a (une écharde, des puces, la gorge rouge, le cœur qui bat vite…). Le mauvais outil d'examen montre « tout va bien » (poil propre, cœur calme, bouche rose, thermomètre bas) et revient. Soigner avant d'examiner : il secoue la tête et la mallette sautille. Puis un soin. Plateau de 4 outils.
 - **Niveau 3** : examen + parfois **deux soins dans l'ordre** (désinfecter puis pansement, pince puis pansement, glace puis bandage, linge mouillé puis dodo sous la couverture). Le deuxième d'abord : il secoue la tête. Plateau de 6 outils (4 leurres).
 
-Les 14 bobos et leurs soins :
+Les 25 bobos et leurs soins (11 ajoutés le 29/11/2026, chacun avec un soin nouveau, cachés aux niveaux 2-3, presque tous à deux soins au niveau 3) :
 
 | Bobo | Ce qu'on voit (niveau 2-3 : indice → examen) | Soin(s) |
 |---|---|---|
@@ -28,6 +28,17 @@ Les 14 bobos et leurs soins :
 | peur | tremble → stéthoscope : cœur qui bat vite | câlin |
 | triste | larmes, petit nuage | câlin |
 | fatigué | cernes, rêve de lune | couverture : dodo, Zzz dessinés |
+| rhume | éternue, patte au nez → lampe : narines qui coulent | (sérum →) mouchoir |
+| poussière dans l'œil | se frotte l'œil → lampe : grain dans l'œil | gouttes de collyre |
+| voit flou | plisse les yeux → loupe : étoile en double | lunettes posées sur le nez |
+| piqûre d'abeille (queue) | se tient la queue → loupe : dard | (pince : le dard sort →) baume |
+| coup de soleil | soleil au-dessus, transpire → loupe : peau rouge qui pèle | crème après-soleil (→ chapeau de paille) |
+| hoquet | poitrine qui saute → stéthoscope : bonds | verre d'eau |
+| mal au ventre | se tient le ventre → stéthoscope : spirale verte | bouillotte posée sur le ventre (→ tasse chaude) |
+| poux | se gratte la tête → loupe : petites bêtes et lentes | (shampoing →) peigne : elles s'envolent |
+| griffes trop longues | se tient la patte → loupe : longues griffes | coupe-ongles, clic clic (→ lime) |
+| tique (oreille) | se tient l'oreille → loupe : tique | tire-tique qui tourne (→ désinfectant) |
+| froid | tremble → thermomètre tout bas, flocons | écharpe autour du cou (→ tasse chaude) |
 
 Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis laisse un **tampon** (sa tête + l'outil principal) qui file dans le **carnet de santé** (bouton bleu en haut à droite, 24 derniers tampons).
 
@@ -37,9 +48,9 @@ Ce qu'elle apprend : l'empathie, les parties du corps, chercher avant de soigner
 
 ## État (29/11/2026) : version 2
 
-- 6 doudous (chien, chat, lapin, ours, cochon, souris), 14 bobos, 14 soins + 4 outils d'examen.
+- 6 doudous (chien, chat, lapin, ours, cochon, souris), 25 bobos, 30 soins + 4 outils d'examen. Niveau 1 : 25 bobos, niveau 2 : 20, niveau 3 : 22.
 - Jamais deux fois de suite le même doudou ni le même bobo.
-- À regarder sur la tablette : les nouveaux dessins (indices, bulles d'examen, cochon, souris), la lisibilité des indices pour Théa.
+- À regarder sur la tablette : les nouveaux dessins (indices, bulles d'examen, cochon, souris, et les 11 bobos du 29/11), la lisibilité des indices pour Théa.
 - Pistes : une salle d'attente, des bobos combinés à trois gestes, l'éléphant et le canard.
 
 ## Développement

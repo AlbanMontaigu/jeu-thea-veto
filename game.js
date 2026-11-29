@@ -305,7 +305,8 @@ function zoomBubble(inner, at) {
 function reveal() {
   game.revealed = true;
   showBobo(BOBO_ART[game.bobo](game.animal, game.zone));
-  Scope.run(() => gsap.from(layer('bobo'), { opacity: 0, duration: .4 }));
+  // il apparaît d'un petit « pop » (visible tout de suite, même si une image saute)
+  Scope.run(() => gsap.from(layer('bobo'), { scale: .6, svgOrigin: (game.zone ? P(game.zone) : [100, 100]).join(' '), duration: .4, ease: 'back.out(2)' }));
   const c = svgPt(...(game.zone ? P(game.zone) : [100, 100])); sparkle(c.x, c.y, 6);
   game.phase = 'soin'; armHelp();
 }
@@ -314,7 +315,7 @@ function reveal() {
 const CURE_AT = {
   desinfectant: () => P(game.zone),
   pansement: () => P(game.zone),
-  pince: () => P('patte'),
+  pince: () => P(game.zone),   // écharde (patte), dard d'abeille (queue)
   glace: () => P(game.zone),
   bandage: () => P('patte'),
   creme: () => P('ventre'),
@@ -326,8 +327,24 @@ const CURE_AT = {
   calin: () => [100, 130],
   biberon: () => [104, 102],
   couverture: () => [100, 176],
+  tireTique: () => P(game.zone),
+  coupeOngles: () => [80, 220],
+  lime: () => [80, 220],
+  baume: () => P(game.zone),
+  apresoleil: () => P('tete'),
+  serum: () => P('nez'),
+  mouchoir: () => P('nez'),
+  collyre: () => [80, 50],
+  lunettes: () => [100, 70],
+  shampoing: () => [100, 30],
+  peigne: () => [100, 34],
+  eau: () => [104, 102],
+  tasse: () => [104, 102],
+  bouillotte: () => P('ventre'),
+  echarpe: () => P('cou'),
+  chapeau: () => [100, 20],
 };
-const CURE_SIZE = { calin: 18, couverture: 20 };
+const CURE_SIZE = { calin: 18, couverture: 20, chapeau: 18, echarpe: 18, lunettes: 15 };
 
 // le bobo s'efface ; si un autre soin doit suivre, il pâlit seulement
 function healBobo(dur = .6) {
@@ -336,6 +353,8 @@ function healBobo(dur = .6) {
 // fin d'un soin : le suivant, ou la fête
 function done() {
   if (isLast()) return happy();
+  // le bobo est pâli quoi qu'il arrive au soin suivant (une image sautée ne doit pas le laisser vif)
+  if (+gsap.getProperty(layer('bobo'), 'opacity') > .45) { gsap.killTweensOf(layer('bobo'), 'opacity'); gsap.set(layer('bobo'), { opacity: .45 }); }
   game.step++; game.phase = 'soin';
   $$('.outil.utilise', plateauEl).forEach(n => n.classList.remove('utilise'));
   setFace(restFace()); armHelp();
@@ -351,6 +370,35 @@ function zzz() {
         onComplete: () => gsap.to(z, { opacity: 0, duration: .3, onComplete: () => z.remove() }) });
   }));
 }
+/* Deux formes de soin partagées par les soins ajoutés le 29/11 :
+   geste : l'outil fait son geste sur place (move), le bobo s'efface (ou pâlit s'il reste un soin), étincelles ;
+   pose  : l'outil se pose et reste sur le doudou (lunettes, chapeau, écharpe, bouillotte). */
+function geste(f, to, move, { snd = 'scratch', fx, face = 'ok', off } = {}) {
+  sound(snd);
+  Scope.run(() => fadeOut(gsap.timeline()
+    .add(move(f))
+    .add(() => { if (fx) fx(to); if (off) off(); healBobo(.5); setFace(face); }, '-=.3'), f)
+    .add(() => sparkle(to.x, to.y, 6))
+    .add(Scope.bind(done), '+=.25'));
+}
+function pose(f, to, html, { snd = 'pop', from = { y: -20 } } = {}) {
+  f.remove();
+  layer('soins').insertAdjacentHTML('beforeend', html);
+  const n = layer('soins').lastElementChild;
+  sound(snd);
+  Scope.run(() => gsap.timeline()
+    .from(n, { ...from, opacity: 0, duration: .4, ease: 'back.out(2)' })
+    .add(() => { healBobo(.5); sparkle(to.x, to.y, 6); setFace('ok'); })
+    .add(Scope.bind(done), '+=.6'));
+}
+const shake = (f, x, n = 7, d = .12) => gsap.to(f, { x: '+=' + vm(x), duration: d, repeat: n, yoyo: true, ease: 'sine.inOut' });
+const drink = f => gsap.timeline().to(f, { rotation: 55, duration: .35 }).to($('.liquide', f), { attr: { height: 4 }, duration: 1.2, ease: 'none' });
+const pull = (f, what) => gsap.timeline()
+  .to(f, { rotation: '+=360', duration: .7, ease: 'power1.inOut' })
+  .add(() => setFace('aie'))
+  .to([f, what], { x: '+=' + vm(6), y: '-=' + vm(6), duration: .35, ease: 'power2.in' })
+  .to(what, { opacity: 0, duration: .2 });
+
 const fadeOut = (tl, f) => tl.to(f, { opacity: 0, scale: .6, duration: .25, onComplete: () => f.remove() });
 
 const CURES = {
@@ -494,6 +542,44 @@ const CURES = {
       .to(b, { opacity: 0, duration: .4 })
       .add(Scope.bind(done)));
   },
+  /* --- ajoutés le 29/11/2026 --- */
+  tireTique(f, to) { geste(f, to, f => pull(f, $('.tique', layer('bobo')) || {}), { snd: 'pop' }); },
+  coupeOngles(f, to) {
+    const g = $$('.griffe path', layer('bobo'));
+    geste(f, to, f => gsap.timeline().to(f, { scale: .8, duration: .12, repeat: 5, yoyo: true, onRepeat: () => sound('clic') })
+      .to(g, { attr: { d: (i, n) => n.getAttribute('d').replace(/q[-\d. ]+$/, 'q0 2 0 3') }, duration: .4, stagger: .1 }, 0), { snd: 'clic' });
+  },
+  lime(f, to) { geste(f, to, f => shake(f, 3, 9)); },
+  baume(f, to) { geste(f, to, f => gsap.to(f, { rotation: 20, duration: .15, repeat: 7, yoyo: true }), { fx: to => burst(to.x, to.y, SNOW, 5, 3) }); },
+  apresoleil(f, to) {
+    const [x, y] = CURE_AT.apresoleil();
+    layer('soins').insertAdjacentHTML('beforeend', `<ellipse cx="${x}" cy="${y + 4}" rx="34" ry="16" fill="#fff" opacity="0"/>`);
+    const t = layer('soins').lastElementChild;
+    geste(f, to, f => gsap.timeline().add(shake(f, 5)).to(t, { opacity: .7, duration: .5 }, 0).to(t, { opacity: 0, duration: .5 }));
+  },
+  serum(f, to) { geste(f, to, f => gsap.timeline().to(f, { rotation: -40, duration: .25 }).to(f, { scale: .8, duration: .15, repeat: 3, yoyo: true }),
+    { snd: 'spray', fx: to => burst(to.x, to.y, BUBBLE, 6, 2.5), face: 'aie' }); },
+  mouchoir(f, to) { geste(f, to, f => gsap.timeline().to(f, { scale: 1.3, duration: .2 }).add(shake(f, 2, 5, .1)), { snd: 'snif' }); },
+  collyre(f, to) {
+    const e = svgPt(80, 70);
+    geste(f, to, f => gsap.timeline().to(f, { rotation: 160, duration: .3 })
+      .add(() => { const d = el('div', 'spark', BUBBLE); fx.appendChild(d); d.style.width = d.style.height = '3vmin';
+        gsap.fromTo(d, { x: to.x, y: to.y, xPercent: -50, yPercent: -50 }, { y: e.y, duration: .4, ease: 'power1.in', onComplete: () => d.remove() }); })
+      .to(f, { scale: .85, duration: .3, yoyo: true, repeat: 1 }), { snd: 'pop', face: 'aie' });
+  },
+  lunettes(f, to) { pose(f, to, LUNETTES, { snd: 'ding', from: { y: -30, scale: 1.4, svgOrigin: '100 70' } }); },
+  shampoing(f, to) { geste(f, to, f => gsap.to(f, { rotation: -30, duration: .2, repeat: 3, yoyo: true }),
+    { snd: 'bulles', fx: to => [0, .25, .5].forEach(d => later(d, () => burst(to.x + rand(-vm(6), vm(6)), to.y + rand(-vm(2), vm(4)), BUBBLE, 6, rand(3, 5)))) }); },
+  peigne(f, to) {
+    const p = $$('.puce', layer('bobo'));
+    geste(f, to, f => gsap.timeline().add(shake(f, 6, 5, .18))
+      .to(p, { y: -50, x: () => rand(-40, 40), opacity: 0, duration: .7, stagger: .1, ease: 'power1.in' }, .2));
+  },
+  eau(f, to) { geste(f, to, drink, { snd: 'gloup' }); },
+  tasse(f, to) { geste(f, to, drink, { snd: 'gloup' }); },
+  bouillotte(f, to) { pose(f, to, BOUILLOTTE, { snd: 'calin' }); },
+  echarpe(f, to) { pose(f, to, ECHARPE, { snd: 'scratch', from: { scaleX: 0, svgOrigin: '100 126' } }); },
+  chapeau(f, to) { pose(f, to, CHAPEAU, { snd: 'ding', from: { y: -40 } }); },
 };
 
 /* ====== Guéri : il sourit, danse, fait son cri, puis le tampon ====== */
