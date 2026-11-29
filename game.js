@@ -1,7 +1,8 @@
 /* ====== Le vétérinaire des doudous : moteur ======
-   Un doudou arrive avec un bobo visible ; on choisit le bon outil sur le plateau (une tape, ou glisser sur lui).
-   Bon outil : le soin se joue (CURES), il sourit, danse, fait son cri, laisse un tampon dans le carnet, s'en va.
-   Mauvais outil : il secoue gentiment la tête, l'outil revient. Jamais de « faux ».
+   Un doudou arrive avec un bobo (visible au niveau 1, sinon un indice : on l'examine avec la mallette pour le révéler).
+   On choisit les bons soins sur le plateau, dans l'ordre (une tape, ou glisser sur lui) : chaque soin se joue (CURES),
+   puis il sourit, danse, fait son cri, laisse un tampon dans le carnet, s'en va.
+   Mauvais outil : il secoue gentiment la tête, l'outil revient. Mauvais examen : la bulle montre « tout va bien ». Jamais de « faux ».
    Pile (docs/FRAMEWORK.md § 2, 6) : GSAP (Draggable, timelines, delayedCall), Howler, canvas-confetti. */
 gsap.registerPlugin(Draggable, MotionPathPlugin);
 gsap.defaults({ overwrite: 'auto' });
@@ -19,7 +20,7 @@ const hitTest = (x, y, target, pad = 30) => {
   const r = target.getBoundingClientRect();
   return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
 };
-const fx = $('#fx'), animalEl = $('#animal'), plateauEl = $('#plateau'), carnetBtn = $('#carnet-btn'),
+const fx = $('#fx'), animalEl = $('#animal'), plateauEl = $('#plateau'), malletteEl = $('#mallette'), carnetBtn = $('#carnet-btn'),
   carnetEl = $('#carnet'), compteEl = $('#carnet-compte');
 
 /* ====== Portée d'une manche (gsap.context, FRAMEWORK § 6.8) ====== */
@@ -96,11 +97,16 @@ function sound(n) {
 
 /* ====== État ====== */
 const game = {
-  phase: 'arrive',   // arrive | soin | guerison | depart
+  phase: 'arrive',   // arrive | examen (il faut examiner) | examine | soin | guerison | fete | depart
+  level: 1,          // 1, 2, 3 (LEVELS) ; gardé sur la tablette, #n=2 le force
   animal: null, bobo: null, zone: null,
+  hidden: false,     // bobo caché : il montre un indice, il faut l'examiner (niveaux 2 et 3)
+  revealed: false,   // l'examen l'a montré
+  soins: [], step: 0, // soins à faire dans l'ordre, et où on en est
   round: 0, lastAnimal: null, lastBobo: null,
   carnet: [],        // [{a, t}] tampons gardés sur la tablette
-  refus: 0,          // mauvais outils essayés cette manche (pour les tests)
+  refus: 0,          // soins refusés cette manche (pour les tests)
+  vus: 0,            // examens qui n'ont rien trouvé cette manche (pour les tests)
   forced: null,      // #a=chien&b=coupure&z=patte
 };
 const svgEl = () => $('svg', animalEl);
@@ -110,30 +116,50 @@ function svgPt(x, y) {
   const s = svgEl(), m = s.getScreenCTM(), p = s.createSVGPoint(); p.x = x; p.y = y;
   const r = p.matrixTransform(m); return { x: r.x, y: r.y };
 }
+const P = z => ZONES[z](game.animal);
 function setFace(state) { layer('face').innerHTML = FACES[state](ANIMALS[game.animal]); }
+const restFace = () => game.step > 0 ? 'ok' : 'triste'; // après un premier soin, il va déjà mieux
+const mainOf = b => BOBOS[b].main || BOBOS[b].soins[0];
+const isLast = () => game.step >= game.soins.length - 1;
+const shuffle = arr => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ====== Une manche : un doudou arrive avec son bobo ====== */
+// niveau 1 : tous les bobos, visibles ; niveau 2 : ceux qu'on examine ; niveau 3 : ceux qu'on examine ou à deux soins
+function poolFor(level) {
+  const all = Object.keys(BOBOS);
+  if (level === 2) return all.filter(b => BOBOS[b].exam);
+  if (level === 3) return all.filter(b => BOBOS[b].exam || BOBOS[b].soins.length > 1);
+  return all;
+}
 function chooseCase() {
-  const f = game.forced || {};
-  const animals = Object.keys(ANIMALS), bobos = Object.keys(BOBOS);
-  const animal = ANIMALS[f.a] ? f.a : pick(animals.filter(a => a !== game.lastAnimal));
-  const bobo = BOBOS[f.b] ? f.b : pick(bobos.filter(b => b !== game.lastBobo));
-  const zones = BOBOS[bobo].zones;
-  const zone = zones ? (zones.includes(f.z) ? f.z : pick(zones)) : null;
+  const f = game.forced || {}, L = LEVELS[game.level];
+  const animal = ANIMALS[f.a] ? f.a : pick(Object.keys(ANIMALS).filter(a => a !== game.lastAnimal));
+  const bobo = BOBOS[f.b] ? f.b : pick(poolFor(game.level).filter(b => b !== game.lastBobo));
+  const B = BOBOS[bobo];
+  const zone = B.zones ? (B.zones.includes(f.z) ? f.z : pick(B.zones)) : (B.zone || null);
   if (!f.b) game.forced = null; // raccourci « un animal » (#a=chien) : seulement le premier, puis on varie
-  return { animal, bobo, zone };
+  return { animal, bobo, zone, hidden: L.exam && !!B.exam, soins: L.all ? B.soins.slice() : [mainOf(bobo)] };
+}
+// le plateau de ce doudou : ses soins + des leurres, dans l'ordre fixe de TOOLS
+function trayFor(soins) {
+  const n = Math.max(LEVELS[game.level].tray, soins.length);
+  const leurres = shuffle(TOOLS.filter(t => !soins.includes(t))).slice(0, n - soins.length);
+  return TOOLS.filter(t => soins.includes(t) || leurres.includes(t));
 }
 
 function startRound() {
   Scope.reset(); clearHelp();
   const c = chooseCase();
-  Object.assign(game, c, { phase: 'arrive', refus: 0 });
+  Object.assign(game, c, { phase: 'arrive', refus: 0, vus: 0, step: 0, revealed: false });
   game.round++; game.lastAnimal = c.animal; game.lastBobo = c.bobo;
+  document.body.classList.toggle('examen', LEVELS[game.level].exam);
+  document.body.dataset.niveau = game.level;
+  document.body.dataset.bobo = c.bobo;
+  buildTray(trayFor(c.soins));
   gsap.set(animalEl, { clearProps: 'all' });
   animalEl.innerHTML = animalSVG(c.animal);
   setFace('triste');
-  layer('bobo').innerHTML = BOBO_ART[c.bobo](c.animal, c.zone);
-  document.body.dataset.bobo = c.bobo;
+  showBobo(c.hidden ? HINT_ART[BOBOS[c.bobo].hint](c.animal, c.zone) : BOBO_ART[c.bobo](c.animal, c.zone), false);
   // il arrive en sautillant depuis la gauche
   Scope.run(() => {
     gsap.timeline({ onComplete: Scope.bind(ready) })
@@ -143,89 +169,301 @@ function startRound() {
 }
 
 function ready() {
-  game.phase = 'soin';
+  game.phase = game.hidden ? 'examen' : 'soin';
   animateBobo();
   armHelp();
 }
 
+/* Le calque du bobo : l'indice (avant l'examen) ou le bobo lui-même */
+function showBobo(html, animate = true) {
+  const g = layer('bobo');
+  gsap.killTweensOf($$('*', g)); g.innerHTML = html;
+  if (animate) animateBobo();
+}
+
 /* Le bobo bouge un peu pour attirer l'œil (sans clignoter fort) */
 function animateBobo() {
-  const s = svgEl();
+  const s = layer('bobo'), B = BOBOS[game.bobo];
   Scope.run(() => {
     $$('.anim-pulse', s).forEach(n => gsap.to(n, { scale: 1.25, duration: .6, repeat: -1, yoyo: true, ease: 'sine.inOut', svgOrigin: n.dataset.o }));
+    $$('.anim-beat', s).forEach(n => gsap.to(n, { scale: 1.3, duration: .18, repeat: -1, yoyo: true, ease: 'power1.out', svgOrigin: n.dataset.o }));
+    $$('.anim-spin', s).forEach(n => gsap.to(n, { rotation: 360, duration: 3, repeat: -1, ease: 'none', svgOrigin: n.dataset.o }));
+    $$('.anim-ouch', s).forEach(n => gsap.to(n, { opacity: .25, duration: .4, repeat: -1, yoyo: true }));
+    $$('.anim-paw', s).forEach(n => gsap.to(n, { rotation: 10, duration: .3, repeat: -1, yoyo: true, svgOrigin: n.dataset.o }));
+    $$('.anim-scratch', s).forEach(n => gsap.to(n, { y: 10, duration: .15, repeat: -1, yoyo: true }));
+    $$('.anim-shiver', s).forEach(n => gsap.to(n, { x: 2.5, duration: .06, repeat: -1, yoyo: true }));
+    $$('.anim-puff circle', s).forEach((n, i) => gsap.fromTo(n, { scale: .3, opacity: 1, x: 0 },
+      { scale: 1.3, opacity: 0, x: -8, duration: .9, repeat: -1, delay: i * .15, repeatDelay: .9, transformOrigin: '50% 50%' }));
+    $$('.anim-hop .puce', s).forEach((n, i) => gsap.to(n, { y: -7, duration: .2, repeat: -1, yoyo: true, repeatDelay: rand(.2, .8), delay: i * .13 }));
     $$('.anim-tears path', s).forEach((n, i) => gsap.fromTo(n, { y: 0, opacity: 1 }, { y: 22, opacity: 0, duration: 1.1, repeat: -1, delay: i * .5, ease: 'power1.in' }));
     $$('.anim-sweat path', s).forEach((n, i) => gsap.to(n, { y: 6, duration: .7, repeat: -1, yoyo: true, delay: i * .25, ease: 'sine.inOut' }));
     $$('.anim-cloud', s).forEach(n => gsap.to(n, { x: 6, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
     $$('.anim-tummy', s).forEach(n => gsap.to(n, { rotation: 12, svgOrigin: '100 160', duration: .25, repeat: -1, yoyo: true, repeatDelay: .8 }));
     $$('.anim-bubble', s).forEach(n => gsap.to(n, { y: -4, duration: 1.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (game.bobo === 'faim') gsap.delayedCall(.5, Scope.bind(() => sound('gargouille')));
-    if (game.bobo === 'triste') gsap.delayedCall(.5, Scope.bind(() => sound('snif')));
+    if (B.snd && (B.snd !== 'coeurvite' || game.revealed || !game.hidden)) gsap.delayedCall(.5, Scope.bind(() => sound(B.snd)));
   });
 }
 
-/* ====== Le plateau d'outils ====== */
-function buildTray() {
-  plateauEl.replaceChildren(...TOOLS.map(t => {
-    const b = el('div', 'outil', TOOL_ICON[t]); b.dataset.tool = t;
-    b.setAttribute('role', 'button'); b.setAttribute('aria-label', t);
-    drag(b, { target: () => animalEl, onDrop: () => useTool(t, b) });
-    return b;
-  }));
+/* ====== Le plateau de soins (choisi pour chaque doudou) et la mallette d'examen (toujours complète) ====== */
+function makeTool(t, use) {
+  const b = el('div', 'outil', TOOL_ICON[t]); b.dataset.tool = t;
+  b.setAttribute('role', 'button'); b.setAttribute('aria-label', t);
+  drag(b, { target: () => animalEl, onDrop: () => use(t, b) });
+  return b;
 }
+function buildTray(tools) {
+  $$('.outil', plateauEl).forEach(n => { const d = Draggable.get(n); if (d) d.kill(); });
+  plateauEl.replaceChildren(...tools.map(t => makeTool(t, useTool)));
+  plateauEl.style.setProperty('--cl', tools.length <= 3 ? 1 : 2);                                  // colonnes en paysage
+  plateauEl.style.setProperty('--cp', tools.length <= 4 ? tools.length : Math.ceil(tools.length / 2)); // colonnes en portrait
+  gsap.fromTo(plateauEl.children, { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, stagger: .05, ease: 'back.out(2)' });
+}
+function buildMallette() { malletteEl.replaceChildren(...Object.keys(EXAMS).map(t => makeTool(t, examine))); }
 
 function useTool(tool, node) {
+  if (game.phase === 'examen') { sound('pop'); refuse(true); return false; } // examiner d'abord
   if (game.phase !== 'soin') return false;
   sound('pop');
-  if (tool !== BOBOS[game.bobo].tool) { refuse(); return false; }
+  if (tool !== game.soins[game.step]) { refuse(); return false; }              // pas le bon, ou pas dans l'ordre
   game.phase = 'guerison'; clearHelp();
   node.classList.add('utilise');
   const to = svgPt(...CURE_AT[tool]());
-  fly(TOOL_ICON[tool], centerOf(node), to, { size: tool === 'calin' ? 18 : 16, keep: true }).then(f => CURES[tool](f, to));
+  fly(TOOL_ICON[tool], centerOf(node), to, { size: CURE_SIZE[tool] || 16, keep: true }).then(f => CURES[tool](f, to));
   return true;
 }
 
-/* Mauvais outil : il secoue gentiment la tête, puis reprend sa tête de bobo. Pas d'échec. */
-function refuse() {
+/* Pas le bon soin (ou pas encore) : il secoue gentiment la tête. Pas d'échec.
+   examFirst : on n'a pas encore examiné, la mallette sautille pour le montrer. */
+function refuse(examFirst = false) {
   game.refus++;
   sound('non');
   setFace('non');
   Scope.run(() => gsap.to(animalEl, { keyframes: { rotation: [0, -5, 5, -4, 4, 0] }, duration: .6, transformOrigin: '50% 90%' }));
-  later(.7, () => { if (game.phase === 'soin') setFace('triste'); });
+  if (examFirst) Scope.run(() => gsap.fromTo($$('.outil', malletteEl), { y: 0 }, { y: -vm(2), duration: .15, yoyo: true, repeat: 1, stagger: .08 }));
+  later(.7, () => { if (game.phase === 'soin' || game.phase === 'examen') setFace(restFace()); });
+}
+
+/* ====== L'examen : l'outil va sur le doudou, une bulle montre ce qu'on voit (le bobo, ou « tout va bien »), il revient ====== */
+const EXAM_FX = {
+  loupe: f => gsap.to(f, { keyframes: { rotation: [0, -14, 14, -8, 0], scale: [1, 1.15, 1.15, 1.1, 1] }, duration: 1 }),
+  stetho: f => gsap.to(f, { scale: .85, duration: .2, repeat: 3, yoyo: true }),
+  lampe: f => gsap.fromTo($('.faisceau', f), { opacity: .3 }, { opacity: 1, duration: .15, repeat: 5, yoyo: true }),
+  thermometre: (f, finds) => gsap.timeline().to(f, { rotation: -20, duration: .3 })
+    .fromTo($('.mercure', f), { attr: { y: 62, height: 18 } }, { attr: finds ? { y: 24, height: 56 } : { y: 56, height: 24 }, duration: 1 }),
+};
+const EXAM_SND = { loupe: 'zoom', stetho: 'coeur', lampe: 'clic', thermometre: 'bip' };
+
+function examine(tool, node) {
+  if (game.phase !== 'examen' && game.phase !== 'soin') return false;
+  sound('pop');
+  const B = BOBOS[game.bobo], finds = game.hidden && !!(B.exam && B.exam[tool]);
+  const before = game.phase; game.phase = 'examine'; clearHelp();
+  node.classList.add('utilise');
+  const from = centerOf(node), to = svgPt(...P(finds ? B.exam[tool] : EXAMS[tool].spot));
+  fly(TOOL_ICON[tool], from, to, { size: 15, keep: true }).then(f => {
+    Scope.run(() => EXAM_FX[tool](f, finds));
+    sound(finds && tool === 'stetho' && B.snd ? B.snd : EXAM_SND[tool]);
+    const z = zoomBubble(finds ? ZOOM_ART[game.bobo](game.animal, tool) : ZOOM_OK[tool](game.animal), to);
+    later(1.8, () => {
+      Scope.run(() => {
+        gsap.to(z, { scale: 0, opacity: 0, duration: .3, onComplete: () => z.remove() });
+        gsap.to(f, { x: from.x, y: from.y, rotation: 0, scale: 1, duration: .45, ease: 'power1.inOut',
+          onComplete: () => { f.remove(); node.classList.remove('utilise'); } });
+      });
+      if (finds && !game.revealed) return reveal();
+      if (!finds) game.vus++;
+      game.phase = before; armHelp();
+    });
+  });
+  return true;
+}
+
+/* La bulle d'examen : un rond grossi, posé au-dessus de l'endroit examiné, dans la case de la table */
+let zoomN = 0;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function zoomBubble(inner, at) {
+  const id = 'zc' + (++zoomN);
+  const z = el('div', 'zoom', `<svg viewBox="0 0 100 100"><defs><clipPath id="${id}"><circle cx="50" cy="50" r="45"/></clipPath></defs>
+    <circle cx="50" cy="50" r="48" fill="#fff"/><g clip-path="url(#${id})">${inner}</g>
+    <circle cx="50" cy="50" r="45" fill="none" stroke="#5d6b7a" stroke-width="5"/></svg>`);
+  fx.appendChild(z);
+  const tz = $('.table-zone').getBoundingClientRect(), size = Math.min(vm(36), tz.width * .7, tz.height * .6);
+  z.style.width = z.style.height = size + 'px';
+  const x = clamp(at.x + size * .35, tz.left + size / 2, tz.right - size / 2), y = clamp(at.y - size * .6, tz.top + size / 2, tz.bottom - size / 2);
+  Scope.run(() => {
+    gsap.set(z, { x, y, xPercent: -50, yPercent: -50 });
+    gsap.from(z, { x: at.x, y: at.y, scale: .1, duration: .35, ease: 'back.out(1.6)' });
+    $$('.z-beat', z).forEach(n => gsap.to(n, { scale: 1.2, duration: .2, repeat: -1, yoyo: true, svgOrigin: n.dataset.o }));
+    $$('.z-hop .puce', z).forEach((n, i) => gsap.to(n, { y: -6, duration: .18, repeat: -1, yoyo: true, delay: i * .1 }));
+    $$('.z-wave', z).forEach(n => gsap.fromTo(n, { x: 0 }, { x: -(+n.dataset.p || 25), duration: .7, repeat: -1, ease: 'none' }));
+    $$('.z-mercure', z).forEach(n => gsap.from(n, { attr: { y: 82, height: 0 }, duration: 1, ease: 'power1.out' }));
+  });
+  return z;
+}
+
+/* Le bon examen : l'indice laisse la place au vrai bobo, on peut soigner */
+function reveal() {
+  game.revealed = true;
+  showBobo(BOBO_ART[game.bobo](game.animal, game.zone));
+  Scope.run(() => gsap.from(layer('bobo'), { opacity: 0, duration: .4 }));
+  const c = svgPt(...(game.zone ? P(game.zone) : [100, 100])); sparkle(c.x, c.y, 6);
+  game.phase = 'soin'; armHelp();
 }
 
 /* ====== Les soins ====== */
 const CURE_AT = {
-  pansement: () => ZONES[game.zone](game.animal),
-  thermometre: () => [122, 104],
+  desinfectant: () => P(game.zone),
+  pansement: () => P(game.zone),
+  pince: () => P('patte'),
+  glace: () => P(game.zone),
+  bandage: () => P('patte'),
+  creme: () => P('ventre'),
+  linge: () => P('front'),
+  sirop: () => P('bouche'),
+  cotonTige: () => P('oreille'),
+  brosse: () => P('bouche'),
+  bain: () => P('ventre'),
   calin: () => [100, 130],
   biberon: () => [104, 102],
+  couverture: () => [100, 176],
 };
+const CURE_SIZE = { calin: 18, couverture: 20 };
 
+// le bobo s'efface ; si un autre soin doit suivre, il pâlit seulement
 function healBobo(dur = .6) {
-  Scope.run(() => gsap.to(layer('bobo'), { opacity: 0, duration: dur }));
+  Scope.run(() => gsap.to(layer('bobo'), { opacity: isLast() ? 0 : .45, duration: dur }));
 }
+// fin d'un soin : le suivant, ou la fête
+function done() {
+  if (isLast()) return happy();
+  game.step++; game.phase = 'soin';
+  $$('.outil.utilise', plateauEl).forEach(n => n.classList.remove('utilise'));
+  setFace(restFace()); armHelp();
+}
+// trois Z qui montent : il fait dodo
+function zzz() {
+  const c = svgPt(140, 30);
+  Scope.run(() => [0, 1, 2].forEach(i => {
+    const z = el('div', 'spark', ZZZ('#7e57c2')); fx.appendChild(z);
+    z.style.width = z.style.height = (4 + i * 1.5) + 'vmin';
+    gsap.fromTo(z, { x: c.x, y: c.y, xPercent: -50, yPercent: -50, opacity: 0 },
+      { x: c.x + vm(4 + i * 3), y: c.y - vm(8 + i * 5), opacity: 1, duration: .7, delay: i * .4, ease: 'power1.out',
+        onComplete: () => gsap.to(z, { opacity: 0, duration: .3, onComplete: () => z.remove() }) });
+  }));
+}
+const fadeOut = (tl, f) => tl.to(f, { opacity: 0, scale: .6, duration: .25, onComplete: () => f.remove() });
 
 const CURES = {
+  desinfectant(f, to) {
+    sound('spray');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { rotation: -25, duration: .2 })
+      .add(() => { burst(to.x, to.y, BUBBLE, 10, 4); setFace('aie'); healBobo(.5); })
+      .to(f, { x: '+=' + vm(1.5), duration: .08, repeat: 5, yoyo: true }), f)
+      .add(() => setFace('ok'), '+=.2')
+      .add(Scope.bind(done), '+=.3'));
+  },
   pansement(f, to) {
     f.remove();
-    const [x, y] = ZONES[game.zone](game.animal);
+    const [x, y] = P(game.zone);
     layer('soins').insertAdjacentHTML('beforeend', PLASTER(x, y));
     const p = layer('soins').lastElementChild;
     sound('scratch');
     Scope.run(() => gsap.from(p, { scale: 2.2, opacity: 0, duration: .35, ease: 'back.out(2)', svgOrigin: `${x} ${y}` }));
     healBobo(.3);
     sparkle(to.x, to.y, 6);
-    later(.6, happy);
+    later(.6, done);
   },
-  thermometre(f) {
-    const m = $('.mercure', f);
-    sound('bip');
+  pince(f, to) {
+    const e = $('.echarde', layer('bobo')) || {};
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { scale: .85, duration: .15 })
+      .add(() => setFace('aie'))
+      .to(f, { x: '+=' + vm(6), y: '-=' + vm(6), duration: .35, ease: 'power2.in' }, '+=.2')
+      .to(e, { x: 30, y: -30, opacity: 0, duration: .35, ease: 'power2.in' }, '<')
+      .add(() => { sound('pop'); sparkle(to.x, to.y, 6); healBobo(.4); setFace('ok'); }), f)
+      .add(Scope.bind(done), '+=.3'));
+  },
+  glace(f, to) {
+    sound('glace');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { scale: .8, duration: .2 })
+      .add(() => burst(to.x, to.y, SNOW, 7, 3.5))
+      .to(layer('bobo'), { scale: isLast() ? .5 : .75, svgOrigin: CURE_AT.glace().join(' '), duration: 1, ease: 'power1.inOut' })
+      .add(() => healBobo(.5), '<.4'), f)
+      .add(Scope.bind(done), '+=.2'));
+  },
+  bandage(f, to) {
+    const [x, y] = P('patte');
+    layer('soins').insertAdjacentHTML('beforeend', BANDAGE(x, y - 4));
+    const tours = $$('.tour', layer('soins').lastElementChild);
+    sound('scratch');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { rotation: 720, duration: 1.2, ease: 'power1.inOut' })
+      .from(tours, { scaleX: 0, transformOrigin: '0% 50%', duration: .25, stagger: .28 }, 0)
+      .add(() => { healBobo(.4); sparkle(to.x, to.y, 6); }), f)
+      .add(Scope.bind(done), '+=.3'));
+  },
+  creme(f, to) {
+    const [x, y] = CURE_AT.creme();
+    layer('soins').insertAdjacentHTML('beforeend', `<ellipse class="creme-trace" cx="${x}" cy="${y - 10}" rx="34" ry="28" fill="#fff" opacity="0"/>`);
+    const t = layer('soins').lastElementChild;
+    sound('scratch');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { x: '+=' + vm(5), rotation: 15, duration: .18, repeat: 7, yoyo: true, ease: 'sine.inOut' })
+      .to(t, { opacity: .75, duration: .6 }, 0)
+      .add(() => healBobo(.6), '<.6'), f)
+      .to(t, { opacity: 0, duration: .6 })
+      .add(() => sparkle(to.x, to.y, 6))
+      .add(Scope.bind(done)));
+  },
+  linge(f, to) {
+    f.remove();
+    const [x, y] = CURE_AT.linge(), last = isLast();
+    layer('soins').insertAdjacentHTML('beforeend', LINGE(x, y));
+    const l = layer('soins').lastElementChild;
+    sound('glace');
     Scope.run(() => gsap.timeline()
+      .from(l, { y: -20, opacity: 0, duration: .35, ease: 'back.out(2)' })
+      .add(() => { healBobo(1); burst(to.x, to.y, SNOW, 6, 3); })
+      .add(() => { if (last) { setFace('dodo'); sound('dodo'); zzz(); } else setFace('ok'); }, '+=.4')
+      .add(Scope.bind(done), last ? '+=1.8' : '+=.4'));
+  },
+  sirop(f) {
+    const s = $('.sirop', f);
+    sound('gloup');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { rotation: -50, duration: .35 })
+      .to(s, { scale: 0, transformOrigin: '50% 50%', duration: 1, ease: 'none' })
+      .add(() => healBobo(.6), '<.4'), f)
+      .add(Scope.bind(done)));
+  },
+  cotonTige(f, to) {
+    sound('scratch');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { rotation: 25, duration: .15, repeat: 7, yoyo: true })
+      .add(() => healBobo(.6), '<.5'), f)
+      .add(() => sparkle(to.x, to.y, 6))
+      .add(Scope.bind(done)));
+  },
+  brosse(f, to) {
+    sound('scratch');
+    Scope.run(() => fadeOut(gsap.timeline()
+      .to(f, { x: '+=' + vm(3), duration: .12, repeat: 9, yoyo: true })
+      .add(() => burst(to.x, to.y, BUBBLE, 6, 3), '<.3')
+      .add(() => healBobo(.6), '<.6'), f)
+      .add(() => sparkle(to.x, to.y, 8))
+      .add(Scope.bind(done)));
+  },
+  bain(f, to) {
+    const c = centerOf(animalEl);
+    sound('bulles');
+    Scope.run(() => fadeOut(gsap.timeline()
       .to(f, { rotation: -20, duration: .3 })
-      .to(m, { attr: { y: 62, height: 18 }, duration: 1.2, ease: 'power1.inOut' }, '+=.3')
-      .add(() => { healBobo(.8); sound('bip'); }, '<.2')
-      .to(f, { opacity: 0, scale: .6, duration: .3, onComplete: () => f.remove() }, '+=.4')
-      .add(Scope.bind(happy)));
+      .add(() => [0, .3, .6].forEach(d => later(d, () => burst(c.x + rand(-vm(8), vm(8)), c.y + rand(-vm(6), vm(10)), BUBBLE, 8, rand(4, 7)))))
+      .to($$('.puce', layer('bobo')), { y: -60, x: () => rand(-40, 40), opacity: 0, duration: .8, stagger: .1, ease: 'power1.in' }, '+=.2')
+      .add(() => healBobo(.5)), f)
+      .add(Scope.bind(done), '+=.2'));
   },
   calin(f, to) {
     sound('calin');
@@ -234,17 +472,27 @@ const CURES = {
       .to(animalEl, { scaleX: 1.08, scaleY: .93, duration: .35, yoyo: true, repeat: 1, transformOrigin: '50% 100%' }, '<')
       .add(() => { healBobo(.5); burst(to.x, to.y, () => HEART(pick(['#ff5c7a', '#ff8fb1', '#ffb3c7'])), 9, 6); })
       .to(f, { opacity: 0, scale: 3, duration: .4, onComplete: () => f.remove() })
-      .add(Scope.bind(happy), '+=.1'));
+      .add(Scope.bind(done), '+=.1'));
   },
   biberon(f) {
     const lait = $('.lait', f);
     sound('gloup');
-    Scope.run(() => gsap.timeline()
+    Scope.run(() => fadeOut(gsap.timeline()
       .to(f, { rotation: 55, duration: .35 })
       .to(lait, { attr: { y: 84, height: 5 }, duration: 1.4, ease: 'none' })
-      .add(() => healBobo(.6), '<.6')
-      .to(f, { opacity: 0, scale: .6, duration: .3, onComplete: () => f.remove() })
-      .add(Scope.bind(happy)));
+      .add(() => healBobo(.6), '<.6'), f)
+      .add(Scope.bind(done)));
+  },
+  couverture(f) {
+    f.remove();
+    layer('soins').insertAdjacentHTML('beforeend', BLANKET);
+    const b = layer('soins').lastElementChild;
+    Scope.run(() => gsap.timeline()
+      .from(b, { y: -60, opacity: 0, duration: .45, ease: 'power2.out' })
+      .add(() => { setFace('dodo'); sound('dodo'); zzz(); healBobo(1.2); })
+      .to(animalEl, { scaleY: .97, duration: .6, yoyo: true, repeat: 2, transformOrigin: '50% 100%', ease: 'sine.inOut' })
+      .to(b, { opacity: 0, duration: .4 })
+      .add(Scope.bind(done)));
   },
 };
 
@@ -266,7 +514,7 @@ function happy() {
 
 /* Le doudou laisse son tampon : il s'imprime au milieu, puis file dans le carnet. */
 function stamp() {
-  const tool = BOBOS[game.bobo].tool, tilt = Math.round(rand(-12, 12));
+  const tool = mainOf(game.bobo), tilt = Math.round(rand(-12, 12));
   const s = el('div', 'tampon', STAMP(game.animal, tool, tilt)); fx.appendChild(s);
   const c = centerOf(animalEl), target = centerOf(carnetBtn);
   game.carnet.push({ a: game.animal, t: tool, r: tilt }); saveCarnet();
@@ -292,19 +540,21 @@ function clearHelp() {
   if (helpTween) { helpTween.kill(); helpTween = null; }
   $$('.outil').forEach(n => { n.classList.remove('aide'); gsap.set(n, { y: 0 }); });
 }
-const helpTarget = () => $(`.outil[data-tool="${BOBOS[game.bobo].tool}"]`);
+// l'outil attendu : le premier outil d'examen qui révèle le bobo, ou le soin suivant
+const waiting = () => game.phase === 'soin' || game.phase === 'examen';
+const helpTarget = () => $(`.outil[data-tool="${game.phase === 'examen' ? Object.keys(BOBOS[game.bobo].exam)[0] : game.soins[game.step]}"]`);
 function armHelp() {
   clearHelp();
-  helpCalls.push(gsap.delayedCall(SETTINGS.helpSoftS, () => { if (game.phase === 'soin') helpTarget().classList.add('aide'); }));
+  helpCalls.push(gsap.delayedCall(SETTINGS.helpSoftS, () => { if (waiting()) helpTarget().classList.add('aide'); }));
   helpCalls.push(gsap.delayedCall(SETTINGS.helpStrongS, () => {
-    if (game.phase !== 'soin') return;
+    if (!waiting()) return;
     const t = helpTarget(); t.classList.add('aide');
     helpTween = gsap.to(t, { y: -vm(2), duration: .3, repeat: -1, yoyo: true, repeatDelay: .4, ease: 'power1.out' });
   }));
 }
 // une tape sur le doudou relance l'attente (elle s'intéresse) et le fait réagir
 animalEl.addEventListener('pointerdown', () => {
-  if (game.phase !== 'soin') return;
+  if (!waiting()) return;
   sound('pop'); bump(animalEl);
 });
 
@@ -332,10 +582,25 @@ function closeCarnet() { carnetEl.classList.add('hidden'); }
 carnetBtn.addEventListener('click', openCarnet);
 carnetEl.addEventListener('click', closeCarnet);
 
+/* ====== Niveau (1, 2, 3 pastilles dans la bande du haut ; gardé sur la tablette) ====== */
+const niveauxEl = $('.niveaux');
+function drawLevels() {
+  niveauxEl.replaceChildren(...Object.keys(LEVELS).map(Number).map(n => {
+    const b = el('button', 'niveau' + (n === game.level ? ' on' : ''), '<span></span>'.repeat(n));
+    b.dataset.n = n; b.setAttribute('aria-label', 'Niveau ' + n);
+    b.onclick = () => { if (n === game.level || !waiting()) return bump(b);
+      game.level = n; try { localStorage.setItem('veto.niveau', n); } catch (e) { /* pas grave */ }
+      drawLevels(); game.lastBobo = null; game.forced = null; startRound(); };
+    return b;
+  }));
+}
+
 /* ====== Démarrage ====== */
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   game.forced = h.has('a') || h.has('b') ? { a: h.get('a'), b: h.get('b'), z: h.get('z') } : null;
+  let saved = 0; try { saved = +localStorage.getItem('veto.niveau'); } catch (e) { /* pas grave */ }
+  const n = +h.get('n'); game.level = LEVELS[n] ? n : LEVELS[saved] ? saved : 1;
 }
 ['contextmenu', 'gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart'].forEach(t =>
   document.addEventListener(t, e => e.preventDefault(), { passive: false }));
@@ -351,8 +616,8 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 
 if (window.TheaKit) { TheaKit.dock($('.bar .kit')); if (TheaKit.buildIn) TheaKit.buildIn($('.bar')); }
 $('.icone', carnetBtn).innerHTML = CARNET_ICON;
-buildTray();
+buildMallette();
 loadCarnet(); drawCarnetCount();
-window.addEventListener('hashchange', () => { readHash(); startRound(); });
-readHash();
+window.addEventListener('hashchange', () => { readHash(); drawLevels(); startRound(); });
+readHash(); drawLevels();
 startRound();

@@ -1,12 +1,14 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'veto-20261129-0132-9e140f';
+const VERSION = 'veto-20261129-0158-76324e';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js', './vendor/confetti.browser.js',
   './sounds/pop.wav', './sounds/ding.wav', './sounds/non.wav', './sounds/bip.wav', './sounds/gloup.wav', './sounds/calin.wav',
   './sounds/scratch.wav', './sounds/tampon.wav', './sounds/gargouille.wav', './sounds/snif.wav',
-  './sounds/chien.wav', './sounds/chat.wav', './sounds/lapin.wav', './sounds/ours.wav',
+  './sounds/chien.wav', './sounds/chat.wav', './sounds/lapin.wav', './sounds/ours.wav', './sounds/cochon.wav', './sounds/souris.wav',
+  './sounds/spray.wav', './sounds/bulles.wav', './sounds/dodo.wav', './sounds/glace.wav', './sounds/toux.wav', './sounds/coeur.wav',
+  './sounds/coeurvite.wav', './sounds/zoom.wav', './sounds/clic.wav',
   './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
