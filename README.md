@@ -4,25 +4,44 @@ Jeu pour Théa (3 ans), sur tablette, sans texte ni voix : https://veto.montaigu
 
 ## Le jeu
 
-Un doudou arrive en sautillant sur la table d'examen, l'air triste, avec un bobo qui se voit :
+Un doudou arrive en sautillant sur la table d'examen, l'air triste. Trois niveaux (pastilles à 1, 2, 3 points en haut, gardés sur la tablette) :
 
-- **une tache rouge** sur une partie du corps (patte, tête, oreille, ventre ou queue) → le **pansement**, qui se colle pile sur la tache ;
-- **les joues rouges et des gouttes de sueur** (il a de la fièvre) → le **thermomètre**, le mercure redescend ;
-- **des larmes et un petit nuage gris** (il est triste) → le **câlin** : un grand cœur, il se blottit, des petits cœurs ;
-- **le ventre qui gargouille et un bol vide dans une bulle** (il a faim) → le **biberon**, le lait se vide.
+- **Niveau 1** : le bobo se voit, un seul soin. Plateau de 3 outils (le bon + 2 leurres).
+- **Niveau 2** : le doudou montre seulement un **indice** (il se tient la patte ou la joue, se gratte, tousse, tremble, se tient le ventre, frissonne). On l'**examine** avec un outil de la **mallette rouge** (loupe, stéthoscope, lampe, thermomètre) : l'outil va sur lui et une bulle grossie montre ce qu'il y a (une écharde, des puces, la gorge rouge, le cœur qui bat vite…). Le mauvais outil d'examen montre « tout va bien » (poil propre, cœur calme, bouche rose, thermomètre bas) et revient. Soigner avant d'examiner : il secoue la tête et la mallette sautille. Puis un soin. Plateau de 4 outils.
+- **Niveau 3** : examen + parfois **deux soins dans l'ordre** (désinfecter puis pansement, pince puis pansement, glace puis bandage, linge mouillé puis dodo sous la couverture). Le deuxième d'abord : il secoue la tête. Plateau de 6 outils (4 leurres).
 
-Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Le mauvais outil : il secoue gentiment la tête, l'outil revient sur le plateau. Guéri, il sourit, danse, tourne sur lui-même et fait son cri (chien, chat, lapin, ours), puis laisse un **tampon** (sa tête + l'outil) qui file dans le **carnet de santé** (bouton bleu en haut à droite). Le carnet garde les 24 derniers tampons sur la tablette.
+Les 14 bobos et leurs soins :
 
-Aide : au bout de 10 s sans rien, le bon outil s'entoure de jaune ; à 18 s il sautille.
+| Bobo | Ce qu'on voit (niveau 2-3 : indice → examen) | Soin(s) |
+|---|---|---|
+| coupure (patte, tête, oreille, ventre, queue) | tache rouge | (désinfectant →) pansement pile sur la tache |
+| bosse | bosse rouge et étoiles sur la tête | poche de glace : la bosse dégonfle |
+| foulure | patte rouge gonflée | (glace →) bandage qui s'enroule |
+| écharde | se tient la patte → loupe | pince (l'écharde sort, « pop ») (→ pansement) |
+| puces | se gratte → loupe : petites bêtes | bain moussant : elles s'envolent |
+| boutons | se gratte → loupe : boutons rouges | crème étalée en frottant |
+| fièvre | frissonne, patte au front → thermomètre | linge mouillé sur le front (→ couverture, dodo) |
+| gorge | tousse → lampe (gorge rouge) ou stéthoscope | sirop à la cuillère |
+| oreille | se tient l'oreille → lampe : saleté | coton-tige |
+| dent | se tient la joue → lampe : dent abîmée | brosse à dents |
+| faim | se tient le ventre → stéthoscope : gargouillis | biberon |
+| peur | tremble → stéthoscope : cœur qui bat vite | câlin |
+| triste | larmes, petit nuage | câlin |
+| fatigué | cernes, rêve de lune | couverture : dodo, Zzz dessinés |
 
-Ce qu'elle apprend : l'empathie (il est triste, on le console), les parties du corps (« il a mal à la patte »), la cause et l'effet (le bon soin le guérit).
+Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis laisse un **tampon** (sa tête + l'outil principal) qui file dans le **carnet de santé** (bouton bleu en haut à droite, 24 derniers tampons).
 
-## État (29/11/2026) : version de base
+Aide : au bout de 10 s sans rien, l'outil attendu (examen ou soin) s'entoure de jaune ; à 18 s il sautille.
 
-- 4 doudous (chien, chat, lapin, ours) × 4 bobos × 5 parties du corps pour la tache.
+Ce qu'elle apprend : l'empathie, les parties du corps, chercher avant de soigner (l'indice → l'examen → le soin), l'ordre des gestes (on nettoie avant de mettre le pansement).
+
+## État (29/11/2026) : version 2
+
+- 6 doudous (chien, chat, lapin, ours, cochon, souris), 14 bobos, 14 soins + 4 outils d'examen.
 - Jamais deux fois de suite le même doudou ni le même bobo.
-- Pistes : plus de doudous (cochon, canard, éléphant), bobos combinés (deux soins), parties du corps plus fines (nez, pied), sirop, bandage, stéthoscope, une salle d'attente.
+- À regarder sur la tablette : les nouveaux dessins (indices, bulles d'examen, cochon, souris), la lisibilité des indices pour Théa.
+- Pistes : une salle d'attente, des bobos combinés à trois gestes, l'éléphant et le canard.
 
 ## Développement
 
-Voir `CLAUDE.md` (fichiers, règles du moteur, tests, mise en ligne).
+Voir `CLAUDE.md` (fichiers, contrat d'un bobo, règles du moteur, tests, mise en ligne).

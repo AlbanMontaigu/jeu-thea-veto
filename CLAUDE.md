@@ -1,30 +1,39 @@
 # Le vétérinaire des doudous
 
-https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bobo qui se voit (tache rouge sur une partie du corps, joues rouges et sueur, larmes et petit nuage, ventre qui gargouille). On choisit le bon outil sur le plateau (pansement, thermomètre, câlin, biberon) : une tape, ou on le glisse sur lui. Il guérit, sourit, danse, fait son cri, et laisse un tampon dans le carnet de santé. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
+https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bobo. Niveau 1 : le bobo se voit, un soin. Niveau 2 : il montre seulement un indice (se tient la patte, se gratte, tousse, tremble…), on l'examine avec la **mallette** (loupe, stéthoscope, lampe, thermomètre) : une bulle grossie montre le vrai bobo, ou « tout va bien » ; puis on soigne. Niveau 3 : examen + parfois deux soins dans l'ordre, plus de leurres. Une tape, ou glisser l'outil sur lui. Guéri : il danse, fait son cri, tampon dans le carnet. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
 
 ## Fichiers (où chercher)
 
-- `game.js` : **moteur** — état (`game`), manche (`chooseCase`, `startRound` → arrivée → `ready`), bobo animé (`animateBobo`), plateau (`buildTray`, `useTool`, `refuse`), soins (`CURE_AT` = où va l'outil, `CURES.<outil>` = l'animation du soin), fête (`happy`), tampon (`stamp`), départ (`leave`), aide (`armHelp`), carnet (`openCarnet`, `veto.carnet` dans localStorage). Briques GSAP reprises des autres jeux : `Scope`, `later`, `fly`, `drag`, `pop` / `bump`, `burst` / `sparkle`, `party`.
-- `content.js` : **contenu** — `ANIMALS` (couleurs, forme d'oreilles et de queue, `earPt` / `tailPt`, cri), `ZONES` (parties du corps), `BOBOS` (bobo → bon outil), `TOOLS` (ordre du plateau), `SETTINGS`.
-- `art.js` : **dessins** SVG — `animalSVG(id)` (calques `.bobo`, `.face`, `.soins` remplis par le moteur), `FACES`, `BOBO_ART`, `TOOL_ICON`, `PLASTER`, `STAMP`, `NOTE`, `HEART`, `CARNET_ICON`.
-- `style.css` : la bande du haut (kit + carnet), le cabinet (paysage : table | plateau 2×2 ; portrait : table en haut, 4 outils en ligne en bas), le carnet.
+- `game.js` : **moteur** — état (`game` : `level`, `hidden`/`revealed`, `soins`/`step`), manche (`poolFor`, `chooseCase`, `trayFor`, `startRound` → arrivée → `ready`), calque du bobo (`showBobo`, `animateBobo`), plateau et mallette (`buildTray`, `buildMallette`, `makeTool`), soin (`useTool`, `refuse`), examen (`examine`, `EXAM_FX`, `zoomBubble`, `reveal`), soins (`CURE_AT` = où va l'outil, `CURES.<outil>` = l'animation, `healBobo` / `done` = soin suivant ou fête), fête (`happy`), tampon (`stamp`), départ (`leave`), aide (`armHelp`, `helpTarget`), niveaux (`drawLevels`, `veto.niveau`), carnet (`openCarnet`, `veto.carnet`). Briques GSAP : `Scope`, `later`, `fly`, `drag`, `pop` / `bump`, `burst` / `sparkle`, `party`, `zzz`.
+- `content.js` : **contenu** — `ANIMALS` (6 doudous), `ZONES` (endroits du corps), `BOBOS` (contrat ci-dessous), `TOOLS` (soins, ordre du plateau), `EXAMS` (mallette), `LEVELS`, `SETTINGS`.
+- `art.js` : **dessins** SVG — `animalSVG(id)` / `HEAD` (calques `.bobo`, `.face`, `.soins`), `EARS` / `TAILS`, `FACES`, `BOBO_ART` (bobo visible), `HINT_ART` (indices), `ZOOM_ART` / `ZOOM_OK` (bulle d'examen), `TOOL_ICON` (soins + examens), soins posés `PLASTER`, `BANDAGE`, `LINGE`, `BLANKET`, effets `BUBBLE`, `SNOW`, `ZZZ`, `STAMP`…
+- `style.css` : la bande du haut (kit, pastilles de niveau, carnet), le cabinet (paysage : mallette | table | plateau ; portrait : mallette | table, plateau en bas ; `--outil` selon le niveau, colonnes du plateau `--cl` / `--cp` posées par le moteur), le carnet.
 - `sounds/` : bruitages et cris fabriqués par `tools/make-sounds.py` (synthèse, aucune voix).
 - `vendor/` : gsap, Draggable, MotionPathPlugin (3.15.1), howler (2.2.4), confetti (1.9.4). Jamais ouvert.
 - `sw.js` : hors ligne. `VERSION` écrite par `python3 ../jeux-thea/tools/build.py .` ; un nouveau fichier (son…) va dans `FILES`.
 - `thea-kit.js` : copie du kit commun, ne pas modifier ici (FRAMEWORK § 9).
 
+## Contrat d'un bobo (`content.js` BOBOS)
+
+- `zone` (ou `zones`, une tirée au hasard) : où il a mal ; sert au dessin et aux soins posés dessus (pansement, glace…).
+- `soins` : outils **dans l'ordre** (niveau 3 : tous ; niveaux 1-2 : seulement `main`). `main` = soin principal et outil du tampon (défaut `soins[0]`).
+- `hint` + `exam: { outil: zone }` : bobo caché aux niveaux 2-3 ; l'indice `HINT_ART[hint]` se voit, les outils de `exam` le révèlent (`ZOOM_ART[bobo](animal, outil)` dans la bulle, puis `BOBO_ART`). Les autres outils d'examen montrent `ZOOM_OK` (tout va bien). Sans `exam` : bobo visible à tous les niveaux.
+- `snd` : bruitage du bobo (joué quand il se montre et au stéthoscope), jamais indispensable.
+- Niveaux (`poolFor`) : 1 = tous les bobos, visibles ; 2 = ceux avec `exam` ; 3 = ceux avec `exam` ou plusieurs soins. Plateau : soins + leurres jusqu'à `LEVELS[n].tray` (3 / 4 / 6).
+
 ## Règles du moteur
 
 - Tout ce qu'une manche lance vit dans sa portée (`Scope`) et s'arrête au changement de manche. Attente : `later(s, fn)`, jamais `setTimeout`.
 - Ajouter un animal = une ligne `ANIMALS` (+ une forme `EARS` / `TAILS` si nouvelle, + un cri dans `make-sounds.py` et `sw.js`). Le moteur ne bouge pas.
-- Ajouter un bobo = `BOBOS` + `BOBO_ART` + un soin `CURES` / `CURE_AT` si c'est un nouvel outil (+ `TOOL_ICON`, `TOOLS`).
-- Le pansement se pose **sur la tache** (partie du corps), les autres outils vont à leur place (bouche, ventre).
-- Lien direct pour tester : `#a=chien&b=coupure&z=patte`.
+- Ajouter un bobo = `BOBOS` + `BOBO_ART` (+ `HINT_ART` / `ZOOM_ART` s'il se cache) ; un nouvel outil de soin = `TOOLS` + `TOOL_ICON` + `CURE_AT` + `CURES` (qui finit par `done`, et efface le bobo par `healBobo`, qui ne fait que pâlir s'il reste un soin).
+- Soin refusé si ce n'est pas `soins[step]` (mauvais outil ou pas dans l'ordre) ; tout soin est refusé tant que le bobo caché n'est pas examiné (la mallette sautille).
+- Le pansement se pose **sur la tache** (partie du corps), le bandage s'enroule autour de la patte, la glace sur la bosse, le linge sur le front, sirop et brosse à la bouche.
+- Liens directs pour tester : `#a=chien&b=coupure&z=patte&n=3` (`n` = niveau, forcé sans être gardé).
 
 ## Tester (obligatoire avant mise en ligne)
 
-- `node tools/play-check.js --only chien:coupure --size 1280x800 2>&1 | tail -20` pendant le dev (sans filtre = suite complète, gros changement seulement) : mauvais outil refusé (l'outil revient, le bobo reste, rien de « faux »), bon outil par tape et par glisser, tampon +1, pansement sur la bonne partie du corps, chevauchements et cibles ≥ 12 vmin, carnet qui s'ouvre et se referme.
-- `node tools/shot.js` : captures dans `/tmp/veto-shots` (pour Alban ; Clawd vérifie par mesures).
+- `node tools/play-check.js --only echarde:2,coupure --size 1280x800 2>&1 | tail -20` pendant le dev (`--only bobo[:niveau]`) ; `--layout` = mise en page seule (6 tailles). Sans filtre = suite complète (gros changement seulement). Il vérifie : soin avant examen refusé, mauvais examen (tout va bien, l'outil revient, rien de « faux »), bon examen (révélé), mauvais soin refusé, deux soins dans le mauvais ordre refusé, bons soins par tape et par glisser, tampon +1 avec l'outil principal, pansement sur la bonne partie du corps, pastilles de niveau, chevauchements et cibles ≥ 12 vmin (niveau 3, plateau le plus chargé, et niveaux 1-2) sur 1280x800, 768x1024, 1024x768, 800x1280, 1920x1080, 412x915, carnet.
+- `node tools/shot.js` : captures dans `/tmp/veto-shots` (indices, bulles d'examen, bobos ; paysage, portrait, téléphone).
 - Dans un test Playwright, `page.evaluate(() => { gsap.globalTimeline.timeScale(20); })` **avec accolades** : renvoyer la timeline fait boucler la sérialisation.
 
 ## Mise en ligne
@@ -46,7 +55,7 @@ Théa, **3 ans**, sur tablette. Elle ne lit pas.
 - **Jamais un bouton posé sur un élément de jeu**, ni un élément sur un autre (contrôlé par test).
 - **Pas d'échec** : une erreur fait gigoter l'objet ou dire « non » au guide, rien de plus.
 - **Gestes réalistes** : en versant, le récipient d'arrivée est en dessous ; le four s'allume avant d'enfourner ; etc.
-- **Chaque geste a un résultat visible.** Une tape suffit partout, le glisser marche aussi.
+- **Chaque geste a un résultat visible.** Déplacer un objet = le **glisser** à sa place ; une tape seule ne déplace qu'en **mode facile** (bouton pour les parents). Les gestes qui sont des tapes dans la vie (couper, casser l'œuf, appuyer sur un bouton) restent des tapes (Alban, 29/11/2026).
 - Grandes cibles (≈ 12 vmin min.), retour immédiat à chaque tape, aide visuelle si rien ne se passe (≈ 10 s).
 
 ### Pile technique → FRAMEWORK § 2, 5, 6

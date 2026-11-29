@@ -1,11 +1,13 @@
-// Joue comme un enfant (tapes et glissés à la souris), pour chaque animal × bobo demandé :
-//  - un mauvais outil d'abord → il secoue la tête, l'outil revient sur le plateau, rien de « faux », le bobo est toujours là ;
-//  - puis le bon outil (une tape ; une fois sur deux en le glissant sur le doudou) → soin, fête, un tampon de plus
-//    dans le carnet, et un nouveau doudou arrive ;
-//  - le pansement se pose sur la bonne partie du corps (à moins de 6 % de la taille du doudou de la tache) ;
-//  - chevauchements : doudou, plateau, outils et bande du haut ne se touchent pas ; outils ≥ 12 vmin ;
-//  - le carnet s'ouvre (un tampon par doudou soigné) et se referme d'une tape.
-// node tools/play-check.js [--only chien:coupure,chat] [--size 1280x800,768x1024]. Dernière ligne : VERDICT: OK|FAIL.
+// Joue comme un enfant (tapes et glissés à la souris), pour chaque bobo × niveau où il sort :
+//  - bobo caché (niveaux 2-3) : un soin avant d'examiner → il secoue la tête ; un mauvais examen → la bulle « tout va bien »,
+//    rien de « faux », l'outil revient, le bobo reste caché ; le bon examen (tape ou glisser) → le bobo est révélé ;
+//  - un mauvais soin → refusé, l'outil revient, le bobo reste ; deux soins : le 2e d'abord → refusé (ordre) ;
+//  - les bons soins dans l'ordre (tape ou glisser) → guéri, un tampon de plus (avec l'outil principal), un nouveau doudou ;
+//  - le pansement se pose sur la bonne partie du corps ; le niveau se choisit aux pastilles et reste gardé ;
+//  - mise en page (plateau le plus chargé, niveau 3, et niveaux 1-2) : bande, mallette, doudou, plateau et outils ne se
+//    chevauchent pas, outils ≥ 12 vmin et dans l'écran ; le carnet s'ouvre et se referme.
+// node tools/play-check.js [--only coupure,echarde:2] [--size 1280x800,...] [--layout] (mise en page seule)
+// Les parties se jouent à la première taille ; la mise en page à toutes. Dernière ligne : VERDICT: OK|FAIL.
 const path = require('path'), fs = require('fs'), http = require('http');
 let chromium;
 try { ({ chromium } = require('playwright-core')); } catch (e) { console.error('playwright-core manquant'); process.exit(2); }
@@ -13,7 +15,8 @@ const ROOT = path.resolve(__dirname, '..');
 const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const ONLY = (opt('--only') || '').split(',').filter(Boolean);
-const SIZES = (opt('--size') || '1280x800,768x1024').split(',').map(s => s.split('x').map(Number));
+const LAYOUT_ONLY = args.includes('--layout');
+const SIZES = (opt('--size') || '1280x800,768x1024,1024x768,800x1280,1920x1080,412x915').split(',').map(s => s.split('x').map(Number));
 const CHROME = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(p => fs.existsSync(p));
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wav': 'audio/wav' };
 const server = http.createServer((req, res) => {
@@ -22,28 +25,16 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' });
   fs.createReadStream(p).pipe(res);
 });
-const src = fs.readFileSync(path.join(ROOT, 'content.js'), 'utf8');
-const ANIMALS = [...src.matchAll(/^\s{2}(\w+):\s*\{ fur:/gm)].map(m => m[1]);
-const BOBOS = { coupure: 'pansement', fievre: 'thermometre', triste: 'calin', faim: 'biberon' };
-const ZONES = ['patte', 'tete', 'oreille', 'ventre', 'queue'];
-
-const cases = [];
-ANIMALS.forEach((a, i) => Object.keys(BOBOS).forEach((b, j) => {
-  const z = b === 'coupure' ? ZONES[(i + j) % ZONES.length] : null;
-  if (ONLY.length && !ONLY.some(o => { const [oa, ob] = o.split(':'); return (oa === a || oa === '*') && (!ob || ob === b); })) return;
-  cases.push({ a, b, z });
-}));
-// chaque zone au moins une fois sur le pansement
-if (!ONLY.length) ZONES.forEach((z, k) => cases.push({ a: ANIMALS[k % ANIMALS.length], b: 'coupure', z }));
 
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const browser = await chromium.launch({ executablePath: CHROME, headless: true });
   let bad = 0, played = 0;
-  for (const [w, h] of SIZES) {
+  const base = `http://127.0.0.1:${server.address().port}/index.html`;
+  for (const [si, [w, h]] of SIZES.entries()) {
     const page = await browser.newPage({ viewport: { width: w, height: h }, hasTouch: true });
     const errs = []; page.on('pageerror', e => errs.push(e.message));
-    await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
+    await page.goto(base);
     await page.evaluate(() => { gsap.globalTimeline.timeScale(20); try { localStorage.clear(); } catch (e) {} });
     const fail = msg => { bad++; console.log(`  ✗ ${w}x${h} ${msg}`); };
     const C = sel => page.evaluate(s => { const n = document.querySelector(s); if (!n) return null; const r = n.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
@@ -51,67 +42,150 @@ if (!ONLY.length) ZONES.forEach((z, k) => cases.push({ a: ANIMALS[k % ANIMALS.le
     const tap = async sel => { const c = await C(sel); if (c) await tapAt(c.x, c.y); return !!c; };
     const dragTo = async (sel, to) => { const c = await C(sel); await page.mouse.move(c.x, c.y); await page.mouse.down();
       for (let k = 1; k <= 8; k++) await page.mouse.move(c.x + (to.x - c.x) * k / 8, c.y + (to.y - c.y) * k / 8); await page.mouse.up(); };
-    const S = () => page.evaluate(() => ({ phase: game.phase, round: game.round, animal: game.animal, bobo: game.bobo, zone: game.zone,
-      refus: game.refus, carnet: game.carnet.length, boboOp: +getComputedStyle(document.querySelector('#animal g.bobo')).opacity,
+    const use = async (tool, byDrag) => byDrag ? dragTo(`.outil[data-tool="${tool}"]`, await C('#animal')) : tap(`.outil[data-tool="${tool}"]`);
+    const S = () => page.evaluate(() => ({ phase: game.phase, round: game.round, animal: game.animal, bobo: game.bobo, zone: game.zone, level: game.level,
+      hidden: game.hidden, revealed: game.revealed, step: game.step, soins: game.soins, refus: game.refus, vus: game.vus,
+      carnet: game.carnet.length, last: (game.carnet[game.carnet.length - 1] || {}).t,
+      boboOp: +getComputedStyle(document.querySelector('#animal g.bobo')).opacity,
+      tray: [...document.querySelectorAll('#plateau .outil')].map(n => n.dataset.tool),
       faux: document.querySelectorAll('.faux, .croix, .erreur, .nope').length }));
-    const waitSoin = () => page.waitForFunction(() => game.phase === 'soin', null, { timeout: 6000 }).then(() => true).catch(() => false);
+    const waitFor = (fn, arg, t = 8000) => page.waitForFunction(fn, arg, { timeout: t }).then(() => true).catch(() => false);
+    const waitReady = () => waitFor(() => game.phase === 'soin' || game.phase === 'examen');
+    const go = h => page.evaluate(hh => { location.hash = hh; }, `${h}&r=${Math.random()}`);
+    const xOf = t => page.evaluate(t => gsap.getProperty(document.querySelector(`.outil[data-tool="${t}"]`), 'x'), t);
 
-    // --- chevauchements et tailles (au repos, un doudou installé)
-    await page.evaluate(() => { location.hash = 'a=chien&b=fievre'; });
-    await waitSoin();
-    const lay = await page.evaluate(() => {
-      const R = n => n.getBoundingClientRect();
-      const boxes = [['bande', R(document.querySelector('.bar'))], ['doudou', R(document.querySelector('#animal'))], ['plateau', R(document.querySelector('#plateau'))]];
-      const vmin = Math.min(innerWidth, innerHeight) / 100, out = [];
-      const inter = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
-      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (inter(boxes[i][1], boxes[j][1])) out.push(`${boxes[i][0]} ∩ ${boxes[j][0]}`);
-      document.querySelectorAll('.outil').forEach(o => { const r = R(o); if (Math.min(r.width, r.height) < 12 * vmin) out.push(`outil ${o.dataset.tool} trop petit`);
-        if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`outil ${o.dataset.tool} hors écran`); });
-      const a = R(document.querySelector('#animal')); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
-      return out;
-    });
-    lay.forEach(m => fail(`mise en page : ${m}`));
+    // --- mise en page : plateau le plus chargé (niveau 3, deux soins), puis niveaux 2 et 1
+    for (const [lv, b] of [[3, 'coupure'], [2, 'echarde'], [1, 'triste']]) {
+      await go(`a=chien&b=${b}&n=${lv}`);
+      if (!await waitReady()) { fail(`mise en page n${lv} : le doudou n'est jamais prêt`); continue; }
+      const lay = await page.evaluate(() => {
+        const R = n => n.getBoundingClientRect(), vis = n => n && getComputedStyle(n).display !== 'none';
+        const boxes = [['bande', R(document.querySelector('.bar'))], ['doudou', R(document.querySelector('#animal'))], ['plateau', R(document.querySelector('#plateau'))]];
+        const mal = document.querySelector('#mallette'); if (vis(mal)) boxes.push(['mallette', R(mal)]);
+        const vmin = Math.min(innerWidth, innerHeight) / 100, out = [];
+        const inter = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        const inside = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+        for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) if (inter(boxes[i][1], boxes[j][1])) out.push(`${boxes[i][0]} ∩ ${boxes[j][0]}`);
+        const tools = [...document.querySelectorAll('.outil')].filter(o => vis(o.parentElement));
+        tools.forEach((o, i) => { const r = R(o), box = R(o.parentElement);
+          if (Math.min(r.width, r.height) < 12 * vmin) out.push(`outil ${o.dataset.tool} trop petit (${(Math.min(r.width, r.height) / vmin).toFixed(1)} vmin)`);
+          if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`outil ${o.dataset.tool} hors écran`);
+          if (!inside(r, box)) out.push(`outil ${o.dataset.tool} déborde de sa case`);
+          tools.slice(i + 1).forEach(p => { if (inter(r, R(p))) out.push(`outils ${o.dataset.tool} ∩ ${p.dataset.tool}`); }); });
+        document.querySelectorAll('.bar .niveau, #carnet-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
+        const a = R(document.querySelector('#animal')); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
+        return { out, n: tools.length };
+      });
+      lay.out.forEach(m => fail(`mise en page n${lv} : ${m}`));
+      if (lv === 3 && lay.n < 10) fail(`mise en page n3 : ${lay.n} outils (attendu 6 soins + 4 examens)`);
+    }
+    if (si > 0 || LAYOUT_ONLY) { errs.forEach(e => fail(`erreur JS : ${e}`)); await page.close(); continue; }
 
+    // --- les cas : chaque bobo à chaque niveau où il sort
+    const data = await page.evaluate(() => ({ animals: Object.keys(ANIMALS), bobos: BOBOS, levels: Object.keys(LEVELS).map(Number), pools: Object.keys(LEVELS).map(n => poolFor(+n)), exams: Object.keys(EXAMS), zones: BOBOS.coupure.zones }));
+    const cases = [];
     let k = 0;
+    data.levels.forEach((lv, li) => data.pools[li].forEach(b => {
+      if (ONLY.length && !ONLY.some(o => { const [ob, on] = o.split(':'); return ob === b && (!on || +on === lv); })) return;
+      const B = data.bobos[b]; k++;
+      cases.push({ lv, b, a: data.animals[k % data.animals.length], z: B.zones ? B.zones[k % B.zones.length] : null, B });
+    }));
+    k = 0;
     for (const c of cases) {
       k++;
-      await page.evaluate(h => { location.hash = h; }, `a=${c.a}&b=${c.b}${c.z ? '&z=' + c.z : ''}&n=${Math.random()}`);
-      if (!await waitSoin()) { fail(`${c.a}/${c.b} : le doudou n'est jamais prêt`); continue; }
-      const s0 = await S();
-      if (s0.animal !== c.a || s0.bobo !== c.b) { fail(`${c.a}/${c.b} : mauvais cas (${s0.animal}/${s0.bobo})`); continue; }
-      // 1) un mauvais outil
-      const wrong = Object.values(BOBOS).find(t => t !== BOBOS[c.b]);
-      await tap(`.outil[data-tool="${wrong}"]`);
+      const tag = `n${c.lv} ${c.a}/${c.b}${c.z ? '/' + c.z : ''}`;
+      await go(`a=${c.a}&b=${c.b}${c.z ? '&z=' + c.z : ''}&n=${c.lv}`);
+      if (!await waitReady()) { fail(`${tag} : le doudou n'est jamais prêt`); continue; }
+      let s = await S();
+      const s0 = s;
+      if (s.animal !== c.a || s.bobo !== c.b || s.level !== c.lv) { fail(`${tag} : mauvais cas (${s.level} ${s.animal}/${s.bobo})`); continue; }
+      const hidden = c.lv >= 2 && !!c.B.exam;
+      if (s.hidden !== hidden) fail(`${tag} : caché=${s.hidden}, attendu ${hidden}`);
+      const main = c.B.main || c.B.soins[0], soins = c.lv === 3 ? c.B.soins : [main];
+      if (JSON.stringify(s.soins) !== JSON.stringify(soins)) fail(`${tag} : soins ${s.soins} (attendu ${soins})`);
+      if (!soins.every(t => s.tray.includes(t))) fail(`${tag} : un soin manque au plateau (${s.tray})`);
+      if (hidden) {
+        // un soin avant d'examiner : il secoue la tête
+        await use(main, false); await page.waitForTimeout(120);
+        s = await S();
+        if (s.refus !== 1 || s.phase !== 'examen') fail(`${tag} : soigner avant d'examiner devrait être refusé (refus ${s.refus}, ${s.phase})`);
+        // un mauvais examen : tout va bien, l'outil revient, le bobo reste caché
+        const wrongExam = data.exams.find(t => !c.B.exam[t]);
+        await use(wrongExam, k % 2 === 0);
+        if (!await waitFor(() => game.phase === 'examine')) fail(`${tag} : l'examen ${wrongExam} ne se lance pas`);
+        if (!await waitFor(() => game.phase === 'examen')) { fail(`${tag} : après l'examen ${wrongExam}, on n'est pas revenu`); continue; }
+        await page.waitForTimeout(150);
+        s = await S();
+        if (s.vus !== 1 || s.revealed) fail(`${tag} : mauvais examen ${wrongExam} : vus ${s.vus}, révélé ${s.revealed}`);
+        if (s.faux) fail(`${tag} : un élément « faux » est apparu`);
+        if (Math.abs(await xOf(wrongExam)) > 2) fail(`${tag} : l'outil d'examen ${wrongExam} n'est pas revenu`);
+        if (!await page.evaluate(t => !document.querySelector(`.outil[data-tool="${t}"]`).classList.contains('utilise'), wrongExam)) fail(`${tag} : ${wrongExam} reste grisé`);
+        // le bon examen
+        const exam = Object.keys(c.B.exam)[k % Object.keys(c.B.exam).length];
+        await use(exam, k % 2 === 1);
+        if (!await waitFor(() => game.phase === 'soin' && game.revealed)) { fail(`${tag} : l'examen ${exam} ne révèle pas le bobo (${JSON.stringify(await S())})`); continue; }
+        await page.waitForTimeout(100);
+        s = await S();
+        if (s.boboOp < .9) fail(`${tag} : bobo révélé mais invisible`);
+      }
+      // un mauvais soin : refusé, l'outil revient, le bobo reste
+      const refus0 = s.refus;
+      const wrong = s.tray.find(t => !soins.includes(t));
+      await use(wrong, k % 3 === 0);
       await page.waitForTimeout(150);
-      const s1 = await S();
-      if (s1.refus !== 1) fail(`${c.a}/${c.b} : le mauvais outil (${wrong}) n'a pas été refusé`);
-      if (s1.phase !== 'soin' || s1.boboOp < .9) fail(`${c.a}/${c.b} : après un mauvais outil le bobo devrait rester (phase ${s1.phase})`);
-      if (s1.faux) fail(`${c.a}/${c.b} : un élément « faux » est apparu`);
-      const back = await page.evaluate(t => gsap.getProperty(document.querySelector(`.outil[data-tool="${t}"]`), 'x'), wrong);
-      if (Math.abs(back) > 2) fail(`${c.a}/${c.b} : l'outil refusé n'est pas revenu (x=${back})`);
-      // 2) le bon outil : une tape, ou un glisser sur le doudou une fois sur deux
-      const tool = BOBOS[c.b];
-      if (k % 2) await tap(`.outil[data-tool="${tool}"]`); else await dragTo(`.outil[data-tool="${tool}"]`, await C('#animal'));
-      const healed = await page.waitForFunction(r => game.round !== r && game.phase !== 'guerison', s0.round, { timeout: 9000 }).then(() => true).catch(() => false);
-      if (!healed) { fail(`${c.a}/${c.b} : pas guéri / pas de doudou suivant (${JSON.stringify(await S())})`); continue; }
-      const s2 = await S();
-      if (s2.carnet !== s0.carnet + 1) fail(`${c.a}/${c.b} : carnet ${s0.carnet} → ${s2.carnet} (attendu +1)`);
+      s = await S();
+      if (s.refus !== refus0 + 1) fail(`${tag} : le mauvais soin (${wrong}) n'a pas été refusé`);
+      if (s.phase !== 'soin' || s.boboOp < .9) fail(`${tag} : après un mauvais soin le bobo devrait rester (${s.phase}, ${s.boboOp})`);
+      if (s.faux) fail(`${tag} : un élément « faux » est apparu`);
+      await page.waitForTimeout(300);
+      if (Math.abs(await xOf(wrong)) > 2) fail(`${tag} : l'outil refusé ${wrong} n'est pas revenu`);
+      // deux soins : le deuxième d'abord → refusé
+      if (soins.length > 1) {
+        await use(soins[1], false); await page.waitForTimeout(120);
+        s = await S();
+        if (s.refus !== refus0 + 2 || s.step !== 0 || s.phase !== 'soin') fail(`${tag} : ${soins[1]} avant ${soins[0]} aurait dû être refusé`);
+      }
+      // les bons soins, dans l'ordre
+      let ok = true;
+      for (let i = 0; i < soins.length; i++) {
+        await use(soins[i], (k + i) % 2 === 1);
+        const last = i === soins.length - 1;
+        const fine = last ? await waitFor(r => game.round !== r && game.phase !== 'guerison', s0.round, 12000)
+          : await waitFor(n => game.phase === 'soin' && game.step === n, i + 1);
+        if (!fine) { ok = false; fail(`${tag} : soin ${soins[i]} bloqué (${JSON.stringify(await S())})`); break; }
+        if (!last && (await S()).boboOp > .7) fail(`${tag} : après ${soins[i]}, rien n'a changé sur le bobo`);
+      }
+      if (!ok) continue;
+      s = await S();
+      if (s.carnet !== s0.carnet + 1) fail(`${tag} : carnet ${s0.carnet} → ${s.carnet} (attendu +1)`);
+      if (s.last !== main) fail(`${tag} : tampon avec ${s.last} (attendu ${main})`);
       played++;
     }
+
     // le pansement tombe sur la bonne partie du corps
-    for (const z of ZONES) {
-      await page.evaluate(h => { location.hash = h; }, `a=chat&b=coupure&z=${z}&n=${Math.random()}`);
-      await waitSoin();
+    if (!ONLY.length || ONLY.some(o => o.startsWith('coupure'))) for (const z of data.zones) {
+      await go(`a=chat&b=coupure&z=${z}&n=1`);
+      await waitReady();
       await tap('.outil[data-tool="pansement"]');
-      await page.waitForFunction(() => document.querySelector('#animal g.soins').children.length > 0, null, { timeout: 4000 }).catch(() => {});
+      await waitFor(() => document.querySelector('#animal g.soins .plaster'), null, 4000);
       const d = await page.evaluate(() => {
         const p = document.querySelector('#animal g.soins .plaster'); if (!p) return null;
         const [x, y] = ZONES[game.zone](game.animal);
         return Math.hypot(+p.dataset.x - x, +p.dataset.y - y) / 200;
       });
       if (d == null || d > .06) fail(`pansement ${z} : posé à côté (${d})`);
-      await page.waitForFunction(() => game.phase === 'soin', null, { timeout: 9000 }).catch(() => {});
+      await waitFor(() => game.phase === 'soin', null, 9000);
     }
+
+    // le niveau : une tape sur une pastille, gardé sur la tablette
+    await go('a=chien&b=triste&n=1'); await waitReady();
+    await page.evaluate(() => { history.replaceState(null, '', location.pathname); });
+    await tap('.niveau[data-n="2"]');
+    const lvOk = await waitFor(() => game.level === 2 && (game.phase === 'examen' || game.phase === 'soin') && localStorage.getItem('veto.niveau') === '2'
+      && document.querySelector('.niveau[data-n="2"]').classList.contains('on') && document.body.classList.contains('examen'));
+    if (!lvOk) fail('la pastille du niveau 2 ne change pas de niveau');
+    else if (!await page.evaluate(() => game.hidden)) fail('niveau 2 : le doudou devrait avoir un bobo à examiner');
+
     // le carnet
     await tap('#carnet-btn'); await page.waitForTimeout(100);
     const nb = await page.evaluate(() => ({ open: !document.querySelector('#carnet').classList.contains('hidden'),
@@ -124,7 +198,7 @@ if (!ONLY.length) ZONES.forEach((z, k) => cases.push({ a: ANIMALS[k % ANIMALS.le
     await page.close();
   }
   await browser.close(); server.close();
-  console.log(`${played} soins joués, ${bad} problème(s)`);
+  console.log(`${played} doudous soignés, ${bad} problème(s)`);
   console.log(`VERDICT: ${bad ? 'FAIL' : 'OK'}`);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error(e); console.log('VERDICT: FAIL'); process.exit(1); });

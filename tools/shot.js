@@ -1,4 +1,4 @@
-// Captures d'écran pour relecture : node tools/shot.js [dossier] → un PNG par animal × bobo (paysage) + portrait + carnet.
+// Captures d'écran pour relecture : node tools/shot.js [dossier] → un PNG par cas (indice, bulle d'examen, bobo) en paysage, + portrait, téléphone, carnet.
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require('playwright-core');
 const ROOT = path.resolve(__dirname, '..');
@@ -14,17 +14,24 @@ const server = http.createServer((req, res) => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const b = await chromium.launch({ executablePath: CHROME, headless: true });
   const url = `http://127.0.0.1:${server.address().port}/index.html`;
-  const cases = [['chien', 'coupure', 'patte'], ['chat', 'fievre'], ['lapin', 'triste'], ['ours', 'faim'], ['lapin', 'coupure', 'oreille']];
-  for (const [w, h, tag] of [[1280, 800, 'paysage'], [768, 1024, 'portrait']]) {
+  // [animal, bobo, zone, niveau, examen à montrer]
+  const cases = [['chien', 'coupure', 'patte', 3], ['cochon', 'echarde', null, 2], ['cochon', 'echarde', null, 2, 'loupe'], ['souris', 'puces', null, 1],
+    ['chat', 'boutons', null, 1], ['lapin', 'gorge', null, 2, 'lampe'], ['ours', 'dent', null, 1], ['chien', 'peur', null, 2, 'stetho'],
+    ['souris', 'fievre', null, 2, 'thermometre'], ['chat', 'oreille', null, 1], ['lapin', 'bosse', null, 1], ['ours', 'foulure', null, 1],
+    ['cochon', 'fatigue', null, 1], ['chien', 'faim', null, 2], ['souris', 'gorge', null, 2, 'loupe']];
+  for (const [w, h, tag] of [[1280, 800, 'paysage'], [768, 1024, 'portrait'], [412, 915, 'telephone']]) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
     await p.goto(url); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); });
-    for (const [a, bo, z] of (tag === 'paysage' ? cases : cases.slice(0, 1))) {
-      await p.evaluate(hh => { location.hash = hh; }, `a=${a}&b=${bo}${z ? '&z=' + z : ''}&n=${Math.random()}`);
-      await p.waitForFunction(() => game.phase === 'soin'); await p.waitForTimeout(80);
-      await p.screenshot({ path: path.join(OUT, `${tag}-${a}-${bo}.png`) });
+    for (const [a, bo, z, n, ex] of (tag === 'paysage' ? cases : cases.slice(0, 1))) {
+      await p.evaluate(hh => { location.hash = hh; }, `a=${a}&b=${bo}${z ? '&z=' + z : ''}&n=${n}&r=${Math.random()}`);
+      await p.waitForFunction(() => game.phase === 'soin' || game.phase === 'examen'); await p.waitForTimeout(80);
+      if (ex) { await p.evaluate(t => { examine(t, document.querySelector(`.outil[data-tool="${t}"]`)); gsap.globalTimeline.timeScale(1); }, ex);
+        await p.waitForTimeout(900); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); }
+      await p.screenshot({ path: path.join(OUT, `${tag}-${a}-${bo}${ex ? '-' + ex : ''}.png`) });
+      if (ex) await p.waitForFunction(() => game.phase !== 'examine');
     }
     if (tag === 'paysage') {
-      await p.evaluate(() => { game.carnet = [{ a: 'chien', t: 'pansement', r: 5 }, { a: 'chat', t: 'thermometre', r: -8 }, { a: 'lapin', t: 'calin', r: 0 }, { a: 'ours', t: 'biberon', r: 10 }]; openCarnet(); });
+      await p.evaluate(() => { game.carnet = [{ a: 'chien', t: 'pansement', r: 5 }, { a: 'chat', t: 'linge', r: -8 }, { a: 'lapin', t: 'calin', r: 0 }, { a: 'cochon', t: 'pince', r: 10 }, { a: 'souris', t: 'bain', r: 3 }]; openCarnet(); });
       await p.waitForTimeout(150); await p.screenshot({ path: path.join(OUT, 'carnet.png') });
       await p.evaluate(() => { closeCarnet(); setFace('content'); }); await p.screenshot({ path: path.join(OUT, 'content.png') });
     }
