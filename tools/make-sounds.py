@@ -77,7 +77,32 @@ for k in range(3):
     lapin += sweep(1500, 2100, .07, .35, harm=(1, 2)) + silence(.06)
 ours = mix(sweep(95, 130, .9, .55, harm=(1, 2, 3, 4, 5), shape=lambda t: math.sin(math.pi * t), r=.3, vib=.06), noise(.9, .1, .05))
 
+cochon = []
+for k in range(2):
+    cochon += mix(sweep(180, 140, .18, .5, harm=(1, 2, 3, 4, 5, 6), a=.005, r=.4, vib=.08), noise(.18, .12, .3)) + silence(.08)
+souris = []
+for k in range(3):
+    souris += sweep(2600, 3200, .05, .3, harm=(1,), shape=lambda t: math.sin(math.pi * t)) + silence(.05)
+
+# Examens et soins de la version 2
+spray = noise(.35, .35, .9)
+bulles = []
+for k in range(7):
+    bulles += sweep(random.uniform(500, 900), random.uniform(1200, 1800), .05, .3) + silence(random.uniform(.03, .09))
+dodo = tone(659, .35, .25) + tone(523, .35, .25) + tone(392, .7, .25)
+glace = mix(tone(2093, .25, .18), silence(.08) + tone(2637, .3, .15), silence(.16) + tone(3136, .35, .12))
+toux = noise(.11, .5, .35) + silence(.12) + noise(.13, .45, .35)
+coeur = []
+for k in range(2):
+    coeur += sweep(70, 50, .08, .7, harm=(1, 2)) + silence(.07) + sweep(65, 45, .08, .55, harm=(1, 2)) + silence(.45)
+coeurvite = []
+for k in range(5):
+    coeurvite += sweep(80, 55, .06, .7, harm=(1, 2)) + silence(.05) + sweep(75, 50, .06, .55, harm=(1, 2)) + silence(.12)
+zoom = sweep(300, 1200, .3, .3, harm=(1, 2), shape=lambda t: t * t)
+clic = noise(.02, .6, .9) + silence(.03) + tone(1400, .05, .2)
+
 for name, s in dict(pop=pop, ding=ding, non=non, bip=bip, gloup=gloup, calin=calin, scratch=scratch, tampon=tampon,
-                    gargouille=gargouille, snif=snif, chien=chien, chat=chat, lapin=lapin, ours=ours).items():
+                    gargouille=gargouille, snif=snif, chien=chien, chat=chat, lapin=lapin, ours=ours, cochon=cochon, souris=souris,
+                    spray=spray, bulles=bulles, dodo=dodo, glace=glace, toux=toux, coeur=coeur, coeurvite=coeurvite, zoom=zoom, clic=clic).items():
     write(name, s)
 print("sons écrits :", ", ".join(sorted(p.name for p in OUT.glob("*.wav"))))
