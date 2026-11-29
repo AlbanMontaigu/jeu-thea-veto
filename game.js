@@ -120,6 +120,7 @@ function chooseCase() {
   const bobo = BOBOS[f.b] ? f.b : pick(bobos.filter(b => b !== game.lastBobo));
   const zones = BOBOS[bobo].zones;
   const zone = zones ? (zones.includes(f.z) ? f.z : pick(zones)) : null;
+  if (!f.b) game.forced = null; // raccourci « un animal » (#a=chien) : seulement le premier, puis on varie
   return { animal, bobo, zone };
 }
 
