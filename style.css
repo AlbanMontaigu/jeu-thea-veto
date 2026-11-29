@@ -1,0 +1,66 @@
+/* Le vétérinaire des doudous : mise en page et décor.
+   Chaque élément de jeu a sa case : la table d'examen (le doudou) et le plateau d'outils ne se chevauchent pas ;
+   les boutons du kit sont rangés dans la bande du haut (TheaKit.dock). CSS = décor ; ce qui réagit = GSAP. */
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+body { display: grid; grid-template-rows: 12vmin 1fr; background: #eaf7f3;
+  background-image: radial-gradient(circle at 20% 30%, #f7fffc 0 18vmin, transparent 18.5vmin),
+    linear-gradient(to top, #cfe3dc 0 14vh, #b7d3c9 14vh calc(14vh + 1vmin), #eaf7f3 calc(14vh + 1vmin));
+  font-family: system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+.hidden { display: none !important; }
+
+/* ---------- Bande du haut ---------- */
+.bar { position: relative; display: flex; align-items: center; gap: 2vmin; padding: 1.2vmin 2.5vmin; --tk-size: 9vmin;
+  background: rgba(255, 255, 255, .6); box-shadow: 0 .4vmin 0 rgba(0, 0, 0, .05); }
+.bar .kit { display: flex; align-items: center; gap: 2vmin; }
+.bar .tk-build { position: absolute; left: 50%; bottom: .3vmin; transform: translateX(-50%); margin: 0; }
+.carnet-btn { margin-left: auto; display: flex; align-items: center; gap: 1vmin; height: 10vmin; padding: 0 1.6vmin 0 .6vmin;
+  border-radius: 5vmin; background: #fff; box-shadow: 0 .6vmin 0 rgba(0, 0, 0, .12); cursor: pointer; }
+.carnet-btn .icone { width: 9vmin; height: 9vmin; display: block; }
+.carnet-btn .icone svg { width: 100%; height: 100%; display: block; }
+.compte { display: flex; gap: .6vmin; min-width: 2vmin; }
+.compte .pt { width: 2.2vmin; height: 2.2vmin; border-radius: 50%; background: #ff5c7a; }
+
+/* ---------- Le cabinet ---------- */
+.cabinet { position: relative; display: grid; gap: 2.5vmin; padding: 2.5vmin; min-height: 0; }
+@media (orientation: landscape) { .cabinet { grid-template-columns: 62fr 38fr; grid-template-areas: "table tools"; } }
+@media (orientation: portrait)  { .cabinet { grid-template-rows: 64fr 36fr; grid-template-areas: "table" "tools"; } }
+
+.table-zone { grid-area: table; position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; }
+/* la table d'examen : plateau clair + pieds, le doudou est assis dessus */
+.table { position: absolute; left: 8%; right: 8%; bottom: 0; height: 22%;
+  background: linear-gradient(#8fd3c4 0 18%, #6fbfae 18% 26%, transparent 26%),
+    linear-gradient(to right, transparent 12%, #9bb2ad 12% 17%, transparent 17% 83%, #9bb2ad 83% 88%, transparent 88%);
+  border-radius: 2vmin 2vmin 0 0; }
+.animal { position: relative; height: 90%; max-width: 100%; aspect-ratio: 200 / 250; margin-bottom: 3%; z-index: 1; }
+.animal svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+/* le plateau d'outils : 2×2 en paysage, 4 en ligne en portrait */
+.plateau { grid-area: tools; display: grid; gap: 3vmin; place-content: center; place-items: center;
+  background: #fff; border-radius: 4vmin; box-shadow: inset 0 -1vmin 0 rgba(0, 0, 0, .06), 0 .8vmin 0 rgba(0, 0, 0, .08); padding: 3vmin; min-height: 0; }
+@media (orientation: landscape) { .plateau { grid-template-columns: repeat(2, auto); } }
+@media (orientation: portrait)  { .plateau { grid-template-columns: repeat(4, auto); } }
+.outil { width: 19vmin; height: 19vmin; border-radius: 4vmin; background: #f3faf8; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 .8vmin 0 rgba(0, 0, 0, .1); cursor: grab; touch-action: none; }
+@media (orientation: portrait) { .outil { width: 18vmin; height: 18vmin; } }
+.outil svg { width: 80%; height: 80%; pointer-events: none; }
+.outil.utilise { opacity: .35; }
+.outil.aide { box-shadow: 0 0 0 1vmin #ffd23f, 0 .8vmin 0 rgba(0, 0, 0, .1); background: #fffbe6; }
+
+/* ---------- Le carnet de santé ---------- */
+.carnet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(40, 60, 55, .45); }
+.livre { width: min(92vw, 150vmin); max-height: 86vh; overflow: auto; background: #fffdf5; border-radius: 3vmin;
+  border-left: 3vmin solid #5fa8e8; box-shadow: 0 2vmin 4vmin rgba(0, 0, 0, .25); padding: 3vmin; }
+.page { display: grid; grid-template-columns: repeat(auto-fill, minmax(18vmin, 1fr)); gap: 2.5vmin;
+  background-image: repeating-linear-gradient(transparent 0 6vmin, #e3ecf5 6vmin calc(6vmin + 2px)); }
+.case { aspect-ratio: 1; }
+.case svg { width: 100%; height: 100%; display: block; }
+.case.vide { border: .5vmin dashed #c9d6e2; border-radius: 50%; }
+
+/* ---------- Effets ---------- */
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.flyer, .spark, .tampon { position: absolute; left: 0; top: 0; }
+.flyer svg, .spark svg { width: 100%; height: 100%; display: block; }
+.tampon { width: 30vmin; height: 30vmin; }
+.tampon svg { width: 100%; height: 100%; filter: drop-shadow(0 .6vmin .6vmin rgba(0, 0, 0, .2)); }

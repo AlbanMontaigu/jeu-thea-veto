@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+<meta name="thea-build" content="20261129-0131-df6766">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#d8f0ea">
+  <meta name="apple-mobile-web-app-title" content="Le véto des doudous">
+  <meta name="format-detection" content="telephone=no">
+  <title>Le vétérinaire des doudous</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Bande du haut : boutons du kit (rangés dedans) et le carnet de santé -->
+  <header class="bar">
+    <div class="kit"></div>
+    <div id="carnet-btn" class="carnet-btn" role="button" aria-label="Carnet de santé"><span class="icone"></span><span id="carnet-compte" class="compte"></span></div>
+  </header>
+
+  <!-- Le cabinet : la table d'examen avec le doudou | le plateau d'outils (chacun sa case) -->
+  <main class="cabinet">
+    <div class="table-zone"><div class="table"></div><div id="animal" class="animal"></div></div>
+    <div id="plateau" class="plateau"></div>
+  </main>
+
+  <!-- Le carnet de santé : un tampon par doudou soigné. Une tape n'importe où le referme. -->
+  <section id="carnet" class="carnet hidden"><div class="livre"><div class="page"></div></div></section>
+
+  <div id="fx" aria-hidden="true"></div>
+
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/Draggable.min.js"></script>
+  <script src="vendor/MotionPathPlugin.min.js"></script>
+  <script src="vendor/howler.core.min.js"></script>
+  <script src="vendor/confetti.browser.js"></script>
+  <script src="thea-kit.js" data-build-pos="bottom-right"></script>
+  <script src="content.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
