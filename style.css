@@ -1,76 +1,89 @@
 /* Le vétérinaire des doudous : mise en page et décor.
    Chaque élément de jeu a sa case : la table d'examen (le doudou) et le plateau d'outils ne se chevauchent pas ;
    les boutons du kit sont rangés dans la bande du haut (TheaKit.dock). CSS = décor ; ce qui réagit = GSAP. */
-html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none;
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-body { display: grid; grid-template-rows: 12vmin 1fr; background: #eaf7f3;
-  background-image: radial-gradient(circle at 20% 30%, #f7fffc 0 18vmin, transparent 18.5vmin),
-    linear-gradient(to top, #cfe3dc 0 14vh, #b7d3c9 14vh calc(14vh + 1vmin), #eaf7f3 calc(14vh + 1vmin));
+/* --bar : hauteur de la bande ; --btn : boutons de la bande (≥ 44 px au téléphone) */
+body { --bar: max(13vmin, 56px); --btn: max(9vmin, 44px); --pad: 2vmin; --gap: 2vmin;
+  height: 100vh; height: 100dvh; display: grid; grid-template-rows: var(--bar) minmax(0, 1fr);
+  background: #cfe9df url(art/bg-l.webp) center 100% / cover no-repeat;
   font-family: system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@media (orientation: portrait) { body { background-image: url(art/bg-p.webp); } }
 .hidden { display: none !important; }
 
 /* ---------- Bande du haut ---------- */
-.bar { position: relative; display: flex; align-items: center; gap: 2vmin; padding: 1.2vmin 2.5vmin; --tk-size: 9vmin;
-  background: rgba(255, 255, 255, .6); box-shadow: 0 .4vmin 0 rgba(0, 0, 0, .05); }
-.bar .kit { display: flex; align-items: center; gap: 2vmin; }
-.bar .tk-build { position: absolute; left: 50%; bottom: .3vmin; transform: translateX(-50%); margin: 0; }
-.carnet-btn { margin-left: auto; display: flex; align-items: center; gap: 1vmin; height: 10vmin; padding: 0 1.6vmin 0 .6vmin;
-  border-radius: 5vmin; background: #fff; box-shadow: 0 .6vmin 0 rgba(0, 0, 0, .12); cursor: pointer; }
-.carnet-btn .icone { width: 9vmin; height: 9vmin; display: block; }
+.bar { position: relative; display: flex; align-items: center; gap: max(1.4vmin, 4px); padding: 0 max(2vmin, 6px); min-width: 0;
+  --tk-size: var(--btn); --tk-help-size: max(12vmin, 46px);
+  background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)); box-shadow: 0 .4vmin 1.2vmin rgba(60, 90, 80, .12);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
+.bar .tk-build, .bar .tk-build.tk-build-in { position: absolute; right: 1vmin; bottom: .2vmin; margin: 0; transform: none; font-size: max(8px, 1.2vmin); }
+.carnet-btn { position: relative; margin-left: auto; flex: none; display: flex; align-items: center; justify-content: center;
+  height: max(10vmin, 48px); width: max(12vmin, 44px); border-radius: 3vmin; background: #fff; box-shadow: 0 .6vmin 0 rgba(0, 0, 0, .12); cursor: pointer; }
+.carnet-btn .icone { width: 78%; height: 78%; display: block; }
 .carnet-btn .icone svg { width: 100%; height: 100%; display: block; }
-.compte { display: flex; gap: .6vmin; min-width: 2vmin; }
-.compte .pt { width: 2.2vmin; height: 2.2vmin; border-radius: 50%; background: #ff5c7a; }
+.compte { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
+.compte .pt { width: max(1.6vmin, 6px); height: max(1.6vmin, 6px); border-radius: 50%; background: #ff5c7a; box-shadow: 0 0 0 1.5px #fff; }
 
 /* ---------- Le cabinet ----------
-   paysage : [mallette] | table | plateau ; portrait : [mallette] | table, puis le plateau en bas.
-   La mallette d'examen n'existe qu'aux niveaux 2 et 3 (body.examen). Taille des outils selon le niveau (--outil). */
-body { --outil: 18vmin; }
-body[data-niveau="2"] { --outil: 16vmin; }
-body[data-niveau="3"] { --outil: 14.5vmin; }
-.cabinet { position: relative; display: grid; gap: 2.5vmin; padding: 2.5vmin; min-height: 0; min-width: 0; }
+   paysage : [mallette] | table | plateau ; portrait : la table, puis la mallette (en rangée), puis le plateau.
+   La mallette d'examen n'existe qu'aux niveaux 2 et 3 (body.examen). Taille des outils selon le niveau (--outil),
+   jamais sous 44 px (téléphone) ; en paysage bornée par la hauteur (mallette de 4 outils). */
+body { --outil: max(18vmin, 50px); }
+body[data-niveau="2"] { --outil: max(16vmin, 48px); }
+body[data-niveau="3"] { --outil: max(14.5vmin, 46px); }
+.cabinet { position: relative; display: grid; gap: var(--gap); padding: var(--pad); min-height: 0; min-width: 0; }
 @media (orientation: landscape) {
+  body { --outil-max: calc((100dvh - var(--bar) - 2 * var(--pad) - 4vmin - 3 * var(--gap) - 4vmin) / 4); }
+  .outil { width: min(var(--outil), var(--outil-max)); height: min(var(--outil), var(--outil-max)); }
   .cabinet { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "table tools"; }
   body.examen .cabinet { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mallette table tools"; }
+  .mallette { grid-auto-flow: row; margin-top: 4vmin; }
 }
 @media (orientation: portrait) {
   .cabinet { grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "table" "tools"; }
-  body.examen .cabinet { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "mallette table" "tools tools"; }
+  body.examen .cabinet { grid-template-rows: minmax(0, 1fr) auto auto; grid-template-areas: "table" "mallette" "tools"; }
+  .mallette { grid-auto-flow: column; margin-top: 3vmin; justify-self: center; }
+  .plateau { justify-self: center; }
 }
 
-.table-zone { grid-area: table; position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; }
-/* la table d'examen : plateau clair + pieds, le doudou est assis dessus */
-.table { position: absolute; left: 8%; right: 8%; bottom: 0; height: 22%;
-  background: linear-gradient(#8fd3c4 0 18%, #6fbfae 18% 26%, transparent 26%),
-    linear-gradient(to right, transparent 12%, #9bb2ad 12% 17%, transparent 17% 83%, #9bb2ad 83% 88%, transparent 88%);
-  border-radius: 2vmin 2vmin 0 0; }
-.animal { position: relative; height: 90%; max-width: 100%; aspect-ratio: 200 / 250; margin-bottom: 3%; z-index: 1; }
+/* la table d'examen (peinte) et le doudou assis dessus : une scène aux proportions fixes, la plus grande possible dans sa case */
+.table-zone { grid-area: table; position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0;
+  container-type: size; }
+.scene { position: relative; width: min(100cqw, 97cqh); aspect-ratio: 100 / 103; }
+.table { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 1399 / 458;
+  background: url(art/table.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 1.2vmin 1vmin rgba(70, 50, 30, .25)); }
+/* portrait : la table peut dépasser de l'écran sur les côtés (meuble coupé), le doudou y gagne en taille ; il reste entier */
+@media (orientation: portrait) { .scene { flex: none; width: min(128cqw, 97cqh); } .cabinet { overflow-x: clip; } }
+.animal { position: absolute; left: 18%; bottom: 18%; width: 64%; aspect-ratio: 200 / 250; z-index: 1; }
 .animal svg { width: 100%; height: 100%; display: block; overflow: visible; }
 
-/* le plateau de soins : colonnes choisies par le moteur selon le nombre d'outils (--cl paysage, --cp portrait) */
-.plateau { grid-area: tools; display: grid; gap: 2.5vmin; place-content: center; place-items: center;
-  background: #fff; border-radius: 4vmin; box-shadow: inset 0 -1vmin 0 rgba(0, 0, 0, .06), 0 .8vmin 0 rgba(0, 0, 0, .08); padding: 2.5vmin; min-height: 0; }
+/* le plateau de soins (un plateau clair à rebord) : colonnes choisies par le moteur (--cl paysage, --cp portrait) */
+.plateau { grid-area: tools; display: grid; gap: var(--gap); place-content: center; place-items: center; align-self: center; min-height: 0;
+  padding: max(2vmin, 6px); border-radius: 4vmin; background: linear-gradient(#ffffff, #eef6f3);
+  box-shadow: inset 0 0 0 .5vmin rgba(255, 255, 255, .9), inset 0 -1vmin 0 rgba(80, 120, 110, .1), 0 1vmin 2vmin rgba(60, 90, 80, .18); }
 @media (orientation: landscape) { .plateau { grid-template-columns: repeat(var(--cl, 2), auto); } }
 @media (orientation: portrait)  { .plateau { grid-template-columns: repeat(var(--cp, 4), auto); } }
-/* la mallette d'examen : une colonne, une poignée dessinée en haut */
-.mallette { grid-area: mallette; display: none; grid-auto-flow: row; gap: 2.5vmin; place-content: center; place-items: center; position: relative;
-  background: #c0504d; border-radius: 4vmin; padding: 2.5vmin; margin-top: 3vmin; min-height: 0; align-self: center;
-  box-shadow: inset 0 -1vmin 0 rgba(0, 0, 0, .15), 0 .8vmin 0 rgba(0, 0, 0, .1); }
-.mallette::before { content: ""; position: absolute; top: -3vmin; left: 50%; width: 9vmin; height: 4vmin; transform: translateX(-50%);
+/* la mallette d'examen : une valise rouge à poignée */
+.mallette { grid-area: mallette; display: none; gap: var(--gap); place-content: center; place-items: center; position: relative;
+  background: linear-gradient(#d9605c, #b8433f); border-radius: 4vmin; padding: max(2vmin, 6px); min-height: 0; align-self: center;
+  box-shadow: inset 0 .6vmin 0 rgba(255, 255, 255, .25), inset 0 -1vmin 0 rgba(0, 0, 0, .15), 0 1vmin 2vmin rgba(90, 30, 30, .25); }
+.mallette::before { content: ""; position: absolute; top: -3.4vmin; left: 50%; width: 9vmin; height: 4vmin; transform: translateX(-50%);
   border: 1.4vmin solid #8e3532; border-bottom: none; border-radius: 3vmin 3vmin 0 0; }
 body.examen .mallette { display: grid; }
-.mallette .outil { background: #fff7f2; }
-.outil { width: var(--outil); height: var(--outil); border-radius: 4vmin; background: #f3faf8; display: flex; align-items: center; justify-content: center;
-  box-shadow: 0 .8vmin 0 rgba(0, 0, 0, .1); cursor: grab; touch-action: none; }
-.outil svg { width: 80%; height: 80%; pointer-events: none; }
+.mallette .outil { background: linear-gradient(#fffaf6, #fbe9e2); }
+.outil { width: var(--outil); height: var(--outil); border-radius: 26%; background: linear-gradient(#ffffff, #eef7f4); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 .8vmin 0 rgba(60, 90, 80, .14), 0 .2vmin .8vmin rgba(60, 90, 80, .12); cursor: grab; touch-action: none; }
+.outil svg { width: 80%; height: 80%; pointer-events: none; filter: drop-shadow(0 .5vmin .4vmin rgba(40, 40, 60, .22)); }
 .outil.utilise { opacity: .35; }
 .outil.aide { box-shadow: 0 0 0 1vmin #ffd23f, 0 .8vmin 0 rgba(0, 0, 0, .1); background: #fffbe6; }
 
-/* ---------- Niveaux (pastilles, comme habille-moi) ---------- */
-.niveaux { display: flex; gap: 2vmin; margin-left: 2vmin; }
-.niveau { display: flex; align-items: center; justify-content: center; gap: .6vmin; height: 8vmin; min-width: 9vmin; padding: 0 1.4vmin;
-  border: none; border-radius: 4vmin; background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(0, 0, 0, .12); cursor: pointer; opacity: .6; }
-.niveau span { width: 2vmin; height: 2vmin; border-radius: 50%; background: #c0504d; }
+/* ---------- Niveaux (pastilles collées, pour les parents) ---------- */
+.niveaux { display: flex; gap: max(.8vmin, 3px); margin-left: max(1vmin, 2px); }
+.niveau { display: flex; align-items: center; justify-content: center; gap: .5vmin; height: var(--btn); min-width: var(--btn); padding: 0 1vmin;
+  border: none; border-radius: 3vmin; background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(0, 0, 0, .12); cursor: pointer; opacity: .6; }
+.niveau span { width: max(1.8vmin, 7px); height: max(1.8vmin, 7px); border-radius: 50%; background: #c0504d; }
 .niveau.on { opacity: 1; background: #fff; box-shadow: 0 0 0 .5vmin #c0504d, 0 .5vmin 0 rgba(0, 0, 0, .12); }
 
 /* ---------- Le carnet de santé ---------- */

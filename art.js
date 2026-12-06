@@ -8,60 +8,114 @@
    - TOOL_ICON[outil] : icônes du plateau et de la mallette (viewBox 0 0 100 100)
    - PLASTER, BANDAGE, LINGE, BLANKET : soins posés ; STAMP(animal, outil) : tampon du carnet ; STAR, NOTE, ZZZ, BUBBLE */
 
+/* Couleurs : mix(a, b, t) mélange deux teintes #rrggbb ; tint / shade éclaircit / assombrit (volumes peints en dégradés). */
+function mix(c1, c2, t) {
+  const p = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = p(c1), b = p(c2);
+  return '#' + a.map((v, i) => Math.round(v + (b[i] - v) * t).toString(16).padStart(2, '0')).join('');
+}
+const tint = (c, t) => mix(c, '#ffffff', t), shade = (c, t) => mix(c, '#2b1a10', t);
+
+/* Définitions partagées (dégradés par doudou, grain de la peluche, yeux) : un seul <svg> invisible dans la page,
+   les dessins y renvoient par url(#…). Ainsi le tampon, les captures et chaque manche gardent les mêmes couleurs. */
+function artDefs() {
+  Object.entries(ANIMALS).forEach(([k, v]) => { v.id = k; }); // le dessin retrouve ses dégradés par l'id
+  const rg = (id, c0, c1, c2, cx = .38, cy = .3) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".78">
+    <stop offset="0" stop-color="${c0}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></radialGradient>`;
+  const per = Object.entries(ANIMALS).map(([id, a]) => {
+    const inner = a.inner || '#ffb3c7';
+    return rg(`fur-${id}`, tint(a.fur, .32), a.fur, shade(a.fur, .2)) + rg(`light-${id}`, tint(a.light, .7), a.light, shade(a.light, .1))
+      + rg(`dark-${id}`, tint(a.dark, .25), a.dark, shade(a.dark, .25)) + rg(`inner-${id}`, tint(inner, .4), inner, shade(inner, .15), .5, .4);
+  }).join('');
+  return `<svg width="0" height="0" style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false"><defs>${per}
+    ${rg('oeil', '#7a563c', '#2b1a10', '#0d0704', .36, .3)}${rg('truffe', '#6a5048', '#2b1a10', '#120a05', .35, .3)}
+    <radialGradient id="ombre-sol"><stop offset="0" stop-color="#3a2a1a" stop-opacity=".32"/><stop offset=".7" stop-color="#3a2a1a" stop-opacity=".12"/><stop offset="1" stop-color="#3a2a1a" stop-opacity="0"/></radialGradient>
+    <radialGradient id="lustre" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+    <pattern id="poil" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <g stroke-linecap="round" stroke-width=".9" fill="none"><path d="M1.5 1.5 l1 2.4 M6 2 l-.6 2.6 M3.5 6 l1.2 2" stroke="#fff" stroke-opacity=".2"/>
+      <path d="M4 .5 l.8 2 M8 5.5 l-.8 2.2 M.8 5.5 l.6 2" stroke="#3a2412" stroke-opacity=".09"/></g></pattern>
+  </defs></svg>`;
+}
+document.body.insertAdjacentHTML('afterbegin', artDefs());
+
+/* Une forme en peluche : fond en dégradé, liseré doux, petites touffes tout autour, grain du tissu.
+   s = la forme sans fill (ex. 'circle cx="100" cy="78" r="50"'). */
+const plush = (s, fill, edge, grain = true) => `<${s} fill="${fill}" stroke="${edge}" stroke-width="1.8" stroke-opacity=".5"/>
+  <${s} fill="${grain ? 'url(#poil)' : 'none'}" stroke="${edge}" stroke-width="3" stroke-dasharray=".1 3.6" stroke-linecap="round" stroke-opacity=".3"/>`;
+// une couture (points de fil) : décor de doudou
+const stitch = (s, c, o = .5) => `<${s} fill="none" stroke="${c}" stroke-width="1.5" stroke-dasharray="3 2.6" stroke-linecap="round" stroke-opacity="${o}"/>`;
+const F = id => `url(#fur-${id})`, L = id => `url(#light-${id})`, D = id => `url(#dark-${id})`, I = id => `url(#inner-${id})`;
+const edgeOf = a => shade(a.fur, .45);
+
 const EARS = {
   // derrière la tête
   back: {
-    pointy: a => `<path d="M56 56 L64 8 L96 38 Z" fill="${a.fur}"/><path d="M144 56 L136 8 L104 38 Z" fill="${a.fur}"/>
-      <path d="M64 46 L68 20 L86 38 Z" fill="#ffb3c7"/><path d="M136 46 L132 20 L114 38 Z" fill="#ffb3c7"/>`,
-    long: a => `<g transform="rotate(-8 82 40)"><ellipse cx="82" cy="6" rx="14" ry="40" fill="${a.fur}"/><ellipse cx="82" cy="10" rx="7" ry="30" fill="${a.inner}"/></g>
-      <g transform="rotate(8 118 40)"><ellipse cx="118" cy="6" rx="14" ry="40" fill="${a.fur}"/><ellipse cx="118" cy="10" rx="7" ry="30" fill="${a.inner}"/></g>`,
-    round: a => `<circle cx="58" cy="40" r="18" fill="${a.fur}"/><circle cx="142" cy="40" r="18" fill="${a.fur}"/>
-      <circle cx="58" cy="40" r="9" fill="${a.light}"/><circle cx="142" cy="40" r="9" fill="${a.light}"/>`,
+    pointy: a => `${plush('path d="M54 60 Q52 24 62 8 Q80 18 98 40 Z"', F(a.id), edgeOf(a))}${plush('path d="M146 60 Q148 24 138 8 Q120 18 102 40 Z"', F(a.id), edgeOf(a))}
+      <path d="M64 48 Q62 28 66 18 Q78 26 88 40 Z" fill="${I(a.id)}"/><path d="M136 48 Q138 28 134 18 Q122 26 112 40 Z" fill="${I(a.id)}"/>
+      <g stroke="#fff" stroke-width="1.4" stroke-linecap="round" opacity=".8"><path d="M68 40 l4 -6 M72 44 l5 -4 M132 40 l-4 -6 M128 44 l-5 -4"/></g>`,
+    long: a => `<g transform="rotate(-8 82 40)">${plush('ellipse cx="82" cy="6" rx="15" ry="41"', F(a.id), edgeOf(a))}<ellipse cx="82" cy="10" rx="7.5" ry="30" fill="${I(a.id)}"/></g>
+      <g transform="rotate(8 118 40)">${plush('ellipse cx="118" cy="6" rx="15" ry="41"', F(a.id), edgeOf(a))}<ellipse cx="118" cy="10" rx="7.5" ry="30" fill="${I(a.id)}"/></g>`,
+    round: a => `${plush('circle cx="58" cy="40" r="19"', F(a.id), edgeOf(a))}${plush('circle cx="142" cy="40" r="19"', F(a.id), edgeOf(a))}
+      <circle cx="58" cy="41" r="10" fill="${L(a.id)}"/><circle cx="142" cy="41" r="10" fill="${L(a.id)}"/>`,
     floppy: () => '',
-    fold: a => `<path d="M60 52 L50 12 L92 34 Z" fill="${a.fur}" stroke="${a.dark}" stroke-opacity=".3" stroke-width="2"/><path d="M140 52 L150 12 L108 34 Z" fill="${a.fur}" stroke="${a.dark}" stroke-opacity=".3" stroke-width="2"/>
-      <path d="M62 42 L56 20 L80 34 Z" fill="${a.light}"/><path d="M138 42 L144 20 L120 34 Z" fill="${a.light}"/>`,
-    big: a => `<circle cx="50" cy="32" r="28" fill="${a.fur}"/><circle cx="150" cy="32" r="28" fill="${a.fur}"/>
-      <circle cx="50" cy="32" r="17" fill="${a.inner}"/><circle cx="150" cy="32" r="17" fill="${a.inner}"/>`,
+    fold: a => `<g transform="rotate(-6 70 40)">${plush('path d="M74 46 Q44 48 26 30 Q36 14 54 14 Q72 18 90 34 Z"', F(a.id), edgeOf(a))}<path d="M70 40 Q48 40 36 30 Q44 22 56 22 Q70 26 80 34 Z" fill="${I(a.id)}"/></g>
+      <g transform="rotate(6 130 40)">${plush('path d="M126 46 Q156 48 174 30 Q164 14 146 14 Q128 18 110 34 Z"', F(a.id), edgeOf(a))}<path d="M130 40 Q152 40 164 30 Q156 22 144 22 Q130 26 120 34 Z" fill="${I(a.id)}"/></g>`,
+    big: a => `${plush('circle cx="50" cy="32" r="29"', F(a.id), edgeOf(a))}${plush('circle cx="150" cy="32" r="29"', F(a.id), edgeOf(a))}
+      <circle cx="51" cy="33" r="18" fill="${I(a.id)}"/><circle cx="149" cy="33" r="18" fill="${I(a.id)}"/>`,
   },
   // devant la tête (oreilles qui pendent)
   front: {
-    floppy: a => `<ellipse cx="54" cy="80" rx="15" ry="32" fill="${a.dark}" transform="rotate(18 54 80)"/>
-      <ellipse cx="146" cy="80" rx="15" ry="32" fill="${a.dark}" transform="rotate(-18 146 80)"/>`,
+    floppy: a => `<g transform="rotate(18 54 80)">${plush('ellipse cx="54" cy="80" rx="16" ry="33"', D(a.id), shade(a.dark, .4))}${stitch('ellipse cx="54" cy="82" rx="10" ry="26"', tint(a.dark, .5), .6)}</g>
+      <g transform="rotate(-18 146 80)">${plush('ellipse cx="146" cy="80" rx="16" ry="33"', D(a.id), shade(a.dark, .4))}${stitch('ellipse cx="146" cy="82" rx="10" ry="26"', tint(a.dark, .5), .6)}</g>`,
     pointy: () => '', long: () => '', round: () => '', fold: () => '', big: () => '',
   },
 };
 
+// queues : un trait épais à liseré (le fond foncé dépasse un peu), puis le poil
+const tailStroke = (d, a, w, c = a.fur) => `<path d="${d}" fill="none" stroke="${shade(c, .35)}" stroke-width="${w + 3}" stroke-linecap="round" stroke-opacity=".55"/>
+  <path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${tint(c, .35)}" stroke-width="${w * .3}" stroke-linecap="round" stroke-opacity=".7" transform="translate(-1.5 -1.5)"/>`;
 const TAILS = {
-  wag:    a => `<path d="M148 182 Q176 172 178 140" fill="none" stroke="${a.fur}" stroke-width="14" stroke-linecap="round"/>`,
-  curl:   a => `<path d="M146 190 Q192 192 186 160 Q182 138 168 144" fill="none" stroke="${a.fur}" stroke-width="12" stroke-linecap="round"/>`,
-  pompon: () => `<circle cx="158" cy="198" r="15" fill="#fff" stroke="#e2dcea" stroke-width="2"/>`,
-  short:  a => `<circle cx="156" cy="198" r="11" fill="${a.fur}"/>`,
-  twist:  a => `<path d="M146 186 Q164 188 166 174 Q168 160 158 164 Q150 170 160 178 Q170 184 178 172" fill="none" stroke="${a.dark}" stroke-width="5" stroke-linecap="round"/>`,
-  string: a => `<path d="M146 196 Q188 204 188 178 Q188 156 172 150" fill="none" stroke="${a.inner}" stroke-width="5" stroke-linecap="round"/>`,
+  wag:    a => tailStroke('M148 182 Q176 172 178 140', a, 14),
+  curl:   a => tailStroke('M146 190 Q192 192 186 160 Q182 138 168 144', a, 12),
+  pompon: a => plush('circle cx="158" cy="198" r="16"', L(a.id), '#c9c0d6'),
+  short:  a => plush('circle cx="156" cy="198" r="12"', F(a.id), edgeOf(a)),
+  twist:  a => tailStroke('M146 186 Q164 188 166 174 Q168 160 158 164 Q150 170 160 178 Q170 184 178 172', a, 5, a.dark),
+  string: a => tailStroke('M146 196 Q188 204 188 178 Q188 156 172 150', a, 5, a.inner),
 };
 
-/* La tête (aussi pour le tampon) : oreilles, tête, museau, nez (ou groin du cochon) */
+/* La tête (aussi pour le tampon) : oreilles, tête, couture, museau, nez (ou groin du cochon) */
 function HEAD(a) {
+  const e = edgeOf(a);
   const nose = a.snout
-    ? `<ellipse cx="100" cy="92" rx="16" ry="11" fill="#f392a6" stroke="${a.dark}" stroke-width="2"/><ellipse cx="94" cy="92" rx="3" ry="4.5" fill="${a.dark}"/><ellipse cx="106" cy="92" rx="3" ry="4.5" fill="${a.dark}"/>`
-    : `<ellipse cx="100" cy="89" rx="8" ry="6" fill="${a.dark}"/>`;
-  return `${EARS.back[a.ears](a)}<circle cx="100" cy="78" r="50" fill="${a.fur}"/>${EARS.front[a.ears](a)}
-    <ellipse cx="100" cy="98" rx="25" ry="17" fill="${a.light}"/>${nose}`;
+    ? `${plush('ellipse cx="100" cy="92" rx="17" ry="12"', I(a.id), a.dark, false)}<ellipse cx="94" cy="92" rx="3.2" ry="4.6" fill="${a.dark}"/><ellipse cx="106" cy="92" rx="3.2" ry="4.6" fill="${a.dark}"/>
+      <ellipse cx="95" cy="85.5" rx="6" ry="2.2" fill="#fff" opacity=".55"/>`
+    : `<path d="M91 87 Q91 82 100 82 Q109 82 109 87 Q109 93 100 96 Q91 93 91 87 Z" fill="url(#truffe)"/><ellipse cx="96.5" cy="85" rx="3.4" ry="1.8" fill="#fff" opacity=".75"/>
+      <path d="M100 96 V101" stroke="${shade(a.light, .45)}" stroke-width="1.6" stroke-linecap="round"/>`;
+  return `${EARS.back[a.ears](a)}${plush('circle cx="100" cy="78" r="50"', F(a.id), e)}
+    <ellipse cx="80" cy="50" rx="22" ry="13" fill="url(#lustre)" transform="rotate(-20 80 50)"/>
+    <path d="M100 29 Q101 38 100 47" fill="none" stroke="${e}" stroke-width="1.5" stroke-dasharray="2.6 2.4" stroke-linecap="round" stroke-opacity=".45"/>
+    <circle cx="66" cy="95" r="9" fill="#ff8fa3" opacity=".22"/><circle cx="134" cy="95" r="9" fill="#ff8fa3" opacity=".22"/>
+    ${EARS.front[a.ears](a)}
+    ${plush('ellipse cx="100" cy="98" rx="26" ry="18"', L(a.id), shade(a.light, .35), false)}${nose}`;
 }
 
 function animalSVG(id) {
-  const a = ANIMALS[id];
-  const whiskers = a.whiskers ? `<g stroke="${a.dark}" stroke-width="1.6" stroke-linecap="round" opacity=".7">
-      <path d="M76 96 L50 90"/><path d="M76 101 L50 104"/><path d="M124 96 L150 90"/><path d="M124 101 L150 104"/></g>` : '';
+  const a = ANIMALS[id], e = edgeOf(a), pad = I(id);
+  const whiskers = a.whiskers ? `<g stroke="${a.dark}" stroke-width="1.5" stroke-linecap="round" opacity=".6" fill="none">
+      <path d="M76 96 Q62 90 50 90"/><path d="M76 101 Q62 102 50 105"/><path d="M124 96 Q138 90 150 90"/><path d="M124 101 Q138 102 150 105"/></g>` : '';
+  // pied (semelle vue de face) : coussinet + trois doigts ; x = centre du pied
+  const foot = (x, m) => `${plush(`ellipse cx="${x}" cy="208" rx="25" ry="14"`, F(id), e)}
+    <ellipse cx="${x - 4 * m}" cy="211" rx="9" ry="6" fill="${pad}"/>${[-13, -4, 5].map((dx, i) => `<circle cx="${x + dx * m}" cy="${201 + (i === 1 ? -2 : 0)}" r="3.2" fill="${pad}"/>`).join('')}`;
+  const arm = x => `${plush(`ellipse cx="${x}" cy="196" rx="15.5" ry="20.5"`, F(id), e)}
+    <path d="M${x - 7} 211 q3.5 3 7 0 q3.5 3 7 0" fill="none" stroke="${e}" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/>`;
   return `<svg viewBox="0 -20 200 250" class="animal-svg" data-animal="${id}">
-    <ellipse cx="100" cy="222" rx="78" ry="8" fill="rgba(0,0,0,.12)"/>
+    <ellipse cx="100" cy="222" rx="86" ry="11" fill="url(#ombre-sol)"/>
     <g class="tail">${TAILS[a.tail](a)}</g>
-    <ellipse cx="100" cy="158" rx="56" ry="54" fill="${a.fur}"/>
-    <ellipse cx="100" cy="166" rx="34" ry="36" fill="${a.light}"/>
-    <ellipse cx="58" cy="208" rx="24" ry="13" fill="${a.fur}"/><ellipse cx="142" cy="208" rx="24" ry="13" fill="${a.fur}"/>
-    <ellipse cx="52" cy="208" rx="9" ry="6" fill="${a.light}"/><ellipse cx="148" cy="208" rx="9" ry="6" fill="${a.light}"/>
-    <ellipse cx="80" cy="196" rx="15" ry="20" fill="${a.fur}" stroke="${a.dark}" stroke-opacity=".25" stroke-width="2"/>
-    <ellipse cx="120" cy="196" rx="15" ry="20" fill="${a.fur}" stroke="${a.dark}" stroke-opacity=".25" stroke-width="2"/>
+    ${plush('ellipse cx="100" cy="158" rx="56" ry="54"', F(id), e)}
+    <ellipse cx="100" cy="124" rx="42" ry="12" fill="${shade(a.fur, .5)}" opacity=".22"/>
+    ${plush('ellipse cx="100" cy="166" rx="34" ry="36"', L(id), shade(a.light, .3), false)}
+    ${stitch('ellipse cx="100" cy="166" rx="29.5" ry="31.5"', shade(a.light, .5), .45)}
+    ${foot(58, 1)}${foot(142, -1)}
+    ${arm(80)}${arm(120)}
     ${HEAD(a)}
     ${whiskers}
     <g class="bobo"></g>
@@ -70,25 +124,25 @@ function animalSVG(id) {
   </svg>`;
 }
 
-/* Expressions : yeux à (80,70) et (120,70), bouche sous le nez (100,100). */
+/* Expressions : yeux à (80,70) et (120,70), bouche sous le nez (100,100). Yeux brillants comme des boutons de verre. */
 const INK = '#2b2118';
+const EYE = (x, y, r = 7.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="url(#oeil)"/><circle cx="${x + r * .32}" cy="${y - r * .38}" r="${r * .38}" fill="#fff"/>
+  <circle cx="${x - r * .35}" cy="${y + r * .4}" r="${r * .16}" fill="#fff" opacity=".8"/>`;
+const CHEEKS = o => `<circle cx="67" cy="93" r="8" fill="#ff7f99" opacity="${o}"/><circle cx="133" cy="93" r="8" fill="#ff7f99" opacity="${o}"/>`;
 const FACES = {
-  ok: () => `<circle cx="80" cy="70" r="7" fill="${INK}"/><circle cx="120" cy="70" r="7" fill="${INK}"/>
-    <circle cx="82.5" cy="67.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="67.5" r="2.4" fill="#fff"/>
-    <path d="M90 102 Q100 110 110 102" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
-  triste: () => `<circle cx="80" cy="72" r="6" fill="${INK}"/><circle cx="120" cy="72" r="6" fill="${INK}"/>
-    <circle cx="82" cy="70" r="2" fill="#fff"/><circle cx="122" cy="70" r="2" fill="#fff"/>
-    <path d="M68 60 L90 53" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/><path d="M132 60 L110 53" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
-    <path d="M89 110 Q100 101 111 110" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
+  ok: () => `${EYE(80, 70)}${EYE(120, 70)}
+    <path d="M90 102 Q95 108 100 102 Q105 108 110 102" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+  triste: () => `${EYE(80, 72, 8)}${EYE(120, 72, 8)}
+    <path d="M74 78 q6 3 12 0 M114 78 q6 3 12 0" fill="none" stroke="#9fd8ff" stroke-width="2" stroke-linecap="round" opacity=".9"/>
+    <path d="M68 59 Q78 51 90 53" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/><path d="M132 59 Q122 51 110 53" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>
+    <path d="M90 110 Q100 102 110 110" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
   content: () => `<path d="M71 72 Q80 61 89 72" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M111 72 Q120 61 129 72" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M86 101 Q100 124 114 101 Z" fill="#b3263e" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="M93 111 Q100 106 107 111 Q104 117 100 117 Q96 117 93 111 Z" fill="#ff7a93"/>
-    <circle cx="68" cy="92" r="7" fill="#ff8fa3" opacity=".55"/><circle cx="132" cy="92" r="7" fill="#ff8fa3" opacity=".55"/>`,
+    <path d="M93 111 Q100 106 107 111 Q104 117 100 117 Q96 117 93 111 Z" fill="#ff7a93"/>${CHEEKS(.6)}`,
   cri: () => `<path d="M71 72 Q80 61 89 72" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M111 72 Q120 61 129 72" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="100" cy="110" rx="10" ry="12" fill="#b3263e" stroke="${INK}" stroke-width="2.5"/>
-    <circle cx="68" cy="92" r="7" fill="#ff8fa3" opacity=".55"/><circle cx="132" cy="92" r="7" fill="#ff8fa3" opacity=".55"/>`,
+    <ellipse cx="100" cy="110" rx="10" ry="12" fill="#b3263e" stroke="${INK}" stroke-width="2.5"/><ellipse cx="100" cy="115" rx="6" ry="4" fill="#ff7a93"/>${CHEEKS(.6)}`,
   non: () => `<path d="M73 70 L87 70" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M113 70 L127 70" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M91 106 L109 106" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
   aie: () => `<path d="M71 63 L86 70 L71 77" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -96,8 +150,7 @@ const FACES = {
     <path d="M88 108 q4 -5 8 0 q4 5 8 0 q4 -5 8 0" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
   dodo: () => `<path d="M71 70 Q80 77 89 70" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
     <path d="M111 70 Q120 77 129 70" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
-    <ellipse cx="100" cy="108" rx="4" ry="5" fill="#b3263e"/>
-    <circle cx="68" cy="92" r="7" fill="#ff8fa3" opacity=".45"/><circle cx="132" cy="92" r="7" fill="#ff8fa3" opacity=".45"/>`,
+    <ellipse cx="100" cy="108" rx="4" ry="5" fill="#b3263e"/>${CHEEKS(.45)}`,
 };
 
 /* Ce qui se voit du bobo. Les morceaux .anim-* sont animés par le moteur (battement, chute des larmes…). */

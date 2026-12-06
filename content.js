@@ -10,7 +10,7 @@ const ANIMALS = {
   chat:   { fur: '#f2a65a', light: '#fde8cf', dark: '#8a4b1d', ears: 'pointy', tail: 'curl',   earPt: [72, 34],  tailPt: [184, 150], cry: 'chat', whiskers: true },
   lapin:  { fur: '#e7e3ee', light: '#ffffff', dark: '#8d84a3', ears: 'long',   tail: 'pompon', earPt: [80, 4],   tailPt: [158, 198], cry: 'lapin', inner: '#ffc2d6' },
   ours:   { fur: '#a47552', light: '#e9cfb2', dark: '#4e3322', ears: 'round',  tail: 'short',  earPt: [58, 40],  tailPt: [156, 198], cry: 'ours' },
-  cochon: { fur: '#f7b6c2', light: '#ffd9e0', dark: '#b8546a', ears: 'fold',   tail: 'twist',  earPt: [62, 34],  tailPt: [176, 172], cry: 'cochon', snout: true },
+  cochon: { fur: '#f7b6c2', light: '#ffd9e0', dark: '#b8546a', ears: 'fold',   tail: 'twist',  earPt: [52, 31],  tailPt: [176, 172], cry: 'cochon', snout: true },
   souris: { fur: '#b9b4bf', light: '#ece8f0', dark: '#5d5866', ears: 'big',    tail: 'string', earPt: [50, 30],  tailPt: [186, 176], cry: 'souris', inner: '#ffc2d6', whiskers: true },
 };
 

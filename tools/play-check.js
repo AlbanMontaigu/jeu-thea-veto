@@ -17,9 +17,9 @@ const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
 const ONLY = (opt('--only') || '').split(',').filter(Boolean);
 const LAYOUT_ONLY = args.includes('--layout');
-const SIZES = (opt('--size') || '1280x800,768x1024,1024x768,800x1280,1920x1080,412x915').split(',').map(s => s.split('x').map(Number));
+const SIZES = (opt('--size') || '1280x800,768x1024,1024x768,800x1280,1366x768,1920x1080,360x640,390x844,412x915,640x360,844x390').split(',').map(s => s.split('x').map(Number));
 const CHROME = process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/chromium', '/usr/bin/google-chrome'].find(p => fs.existsSync(p));
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.wav': 'audio/wav' };
 const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
   if (!p.startsWith(ROOT) || !fs.existsSync(p)) { res.writeHead(404); return res.end(); }
@@ -92,11 +92,29 @@ const server = http.createServer((req, res) => {
         document.querySelectorAll('.tk-help').forEach(e => e.style.animation = 'none');   // dandinement du bouton d'aide : mesurer au repos
         document.querySelectorAll('.bar .niveau, #carnet-btn, .bar .tk-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
         const hb = document.querySelector('.bar .tk-help'); if (!hb || Math.min(R(hb).width, R(hb).height) < 12 * vmin - 1) out.push('bouton 👆 absent ou < 12 vmin');
-        const a = R(document.querySelector('#animal')); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
+        const de = document.documentElement; if (de.scrollWidth > innerWidth + 1 || de.scrollHeight > innerHeight + 1) out.push(`la page défile (${de.scrollWidth}x${de.scrollHeight})`);
+        document.querySelectorAll('.bar .niveau, #carnet-btn, .bar .tk-btn, .outil').forEach(n => { if (vis(n.parentElement) && Math.min(R(n).width, R(n).height) < 44 - .5) out.push(`cible < 44 px (${n.dataset.tool || n.className})`); });
+        const tz = R(document.querySelector('.table-zone')), an = R(document.querySelector('#animal'));
+        if (an.left < tz.left - 1 || an.right > tz.right + 1 || an.top < tz.top - 1) out.push('le doudou déborde de sa case');
+        const a = R(document.querySelector('#animal')); if (a.left < 0 || a.right > innerWidth) out.push('doudou coupé sur le côté'); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
         return { out, n: tools.length };
       });
       lay.out.forEach(m => fail(`mise en page n${lv} : ${m}`));
+      if (lv === 1) {   // glisser le bon outil jusqu'au doudou marche à cette taille
+        await dragTo('.outil[data-tool="calin"]', await C('#animal'));
+        if (!await waitFor(() => game.phase !== 'soin' && game.phase !== 'examen', null, 3000)) fail('glisser le câlin sur le doudou ne fait rien');
+      }
       if (lv === 3 && lay.n < 10) fail(`mise en page n3 : ${lay.n} outils (attendu 6 soins + 4 examens)`);
+    }
+    // rotation (portrait → paysage) : tout se recalcule (CSS), rien ne déborde, le glisser marche encore
+    if (h > w) {
+      await go('a=chat&b=triste&n=3'); await waitReady();
+      await page.setViewportSize({ width: h, height: w }); await page.waitForTimeout(150);
+      const rot = await page.evaluate(() => { const R = n => n.getBoundingClientRect(), out = [];
+        document.querySelectorAll('.outil, #animal, #carnet-btn').forEach(n => { const r = R(n); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(n.dataset.tool || n.id); });
+        return out; });
+      rot.forEach(m => fail(`après rotation : ${m} hors écran`));
+      await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100);
     }
     if (si > 0 || LAYOUT_ONLY) { errs.forEach(e => fail(`erreur JS : ${e}`)); await page.close(); continue; }
 

@@ -53,6 +53,13 @@ Ce qu'elle apprend : l'empathie, les parties du corps, chercher avant de soigner
 - À regarder sur la tablette : les nouveaux dessins (indices, bulles d'examen, cochon, souris, et les 11 bobos du 29/11), la lisibilité des indices pour Théa.
 - Pistes : une salle d'attente, des bobos combinés à trois gestes, l'éléphant et le canard.
 
+## Graphismes et écrans (06/12/2026)
+
+- Décor peint (Gemini) : salle d'examen chaleureuse (fenêtre, étagères, lampe, blouse), une image paysage et une portrait, et une table d'examen moelleuse détourée. Aucun animal, aucun texte.
+- Doudous toujours en SVG (bobos, pansements et visages restent placés au point près) mais en peluche : volumes en dégradés, grain du tissu, petites touffes au bord, coutures (ventre, tête, oreilles), coussinets aux pieds, yeux brillants, joues roses.
+- Mise en page téléphone et tablette, portrait et paysage : table + doudou au plus grand dans leur case, outils en colonnes sur le côté (paysage) ou en rangées en bas (portrait), mallette en rangée en portrait ; boutons et outils ≥ 44 px ; rien ne défile ; tout se recalcule à la rotation.
+- À regarder sur la tablette et le téléphone : la taille du doudou, la lisibilité des bobos sur la peluche, les oreilles du cochon (refaites, tombantes sur le côté).
+
 ## Développement
 
 Voir `CLAUDE.md` (fichiers, contrat d'un bobo, règles du moteur, tests, mise en ligne).
