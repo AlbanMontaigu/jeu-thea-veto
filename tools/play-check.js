@@ -5,7 +5,8 @@
 //  - les bons soins dans l'ordre (tape ou glisser) → guéri, un tampon de plus (avec l'outil principal), un nouveau doudou ;
 //  - le pansement se pose sur la bonne partie du corps ; le niveau se choisit aux pastilles et reste gardé ;
 //  - mise en page (plateau le plus chargé, niveau 3, et niveaux 1-2) : bande, mallette, doudou, plateau et outils ne se
-//    chevauchent pas, outils ≥ 12 vmin et dans l'écran ; le carnet s'ouvre et se referme.
+//    chevauchent pas, outils ≥ 12 vmin et dans l'écran, bouton 👆 ≥ 12 vmin dans la bande ; le carnet s'ouvre et se referme ;
+//  - aide : rien ne brille tout seul, après 10 s seul le bouton 👆 bouge, une tape dessus fait briller le bon outil.
 // node tools/play-check.js [--only coupure,echarde:2] [--size 1280x800,...] [--layout] (mise en page seule)
 // Les parties se jouent à la première taille ; la mise en page à toutes. Dernière ligne : VERDICT: OK|FAIL.
 const path = require('path'), fs = require('fs'), http = require('http');
@@ -54,6 +55,22 @@ const server = http.createServer((req, res) => {
     const go = h => page.evaluate(hh => { location.hash = hh; }, `${h}&r=${Math.random()}`);
     const xOf = t => page.evaluate(t => gsap.getProperty(document.querySelector(`.outil[data-tool="${t}"]`), 'x'), t);
 
+    // --- aide (première taille) : rien ne brille tout seul ; après 10 s seul le bouton 👆 bouge ; une tape dessus = le bon outil brille
+    if (si === 0) {
+      await go('a=chien&b=coupure&n=1');
+      if (!await waitReady()) fail('aide : le doudou n\'est jamais prêt');
+      else {
+        await page.evaluate(() => { gsap.globalTimeline.timeScale(20); });
+        await page.waitForTimeout(1000);   // 10 s à ×20 = 0,5 s
+        const pre = await page.evaluate(() => ({ nudge: !!document.querySelector('.bar .tk-help.tk-nudge'), aide: document.querySelectorAll('.outil.aide').length }));
+        if (!pre.nudge) fail('aide : le bouton 👆 ne bouge pas après 10 s');
+        if (pre.aide) fail('aide : un outil brille tout seul');
+        await page.click('.bar .tk-help', { force: true }); await page.waitForTimeout(150);
+        const post = await page.evaluate(() => ({ nudge: !!document.querySelector('.bar .tk-help.tk-nudge'), ok: !!document.querySelector(`.outil.aide[data-tool="${game.soins[game.step]}"]`) }));
+        if (!post.ok) fail('aide : le bon outil ne brille pas après la tape sur 👆');
+        if (post.nudge) fail('aide : le bouton bouge encore après la tape');
+      }
+    }
     // --- mise en page : plateau le plus chargé (niveau 3, deux soins), puis niveaux 2 et 1
     for (const [lv, b] of [[3, 'coupure'], [2, 'echarde'], [1, 'triste']]) {
       await go(`a=chien&b=${b}&n=${lv}`);
@@ -72,7 +89,9 @@ const server = http.createServer((req, res) => {
           if (r.left < 0 || r.right > innerWidth || r.top < 0 || r.bottom > innerHeight) out.push(`outil ${o.dataset.tool} hors écran`);
           if (!inside(r, box)) out.push(`outil ${o.dataset.tool} déborde de sa case`);
           tools.slice(i + 1).forEach(p => { if (inter(r, R(p))) out.push(`outils ${o.dataset.tool} ∩ ${p.dataset.tool}`); }); });
-        document.querySelectorAll('.bar .niveau, #carnet-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
+        document.querySelectorAll('.tk-help').forEach(e => e.style.animation = 'none');   // dandinement du bouton d'aide : mesurer au repos
+        document.querySelectorAll('.bar .niveau, #carnet-btn, .bar .tk-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
+        const hb = document.querySelector('.bar .tk-help'); if (!hb || Math.min(R(hb).width, R(hb).height) < 12 * vmin - 1) out.push('bouton 👆 absent ou < 12 vmin');
         const a = R(document.querySelector('#animal')); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
         return { out, n: tools.length };
       });

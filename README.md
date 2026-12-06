@@ -42,7 +42,7 @@ Les 25 bobos et leurs soins (11 ajoutés le 29/11/2026, chacun avec un soin nouv
 
 Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis laisse un **tampon** (sa tête + l'outil principal) qui file dans le **carnet de santé** (bouton bleu en haut à droite, 24 derniers tampons).
 
-Aide : au bout de 10 s sans rien, l'outil attendu (examen ou soin) s'entoure de jaune ; à 18 s il sautille.
+Aide seulement sur demande : bouton main 👆 dans la bande du haut (kit commun). Après 10 s sans rien, seul ce bouton bouge ; une tape dessus entoure de jaune l'outil attendu (examen ou soin), qui sautille jusqu'au prochain geste.
 
 Ce qu'elle apprend : l'empathie, les parties du corps, chercher avant de soigner (l'indice → l'examen → le soin), l'ordre des gestes (on nettoie avant de mettre le pansement).
 

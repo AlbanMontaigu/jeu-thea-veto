@@ -89,7 +89,6 @@ const LEVELS = {
 };
 
 const SETTINGS = {
-  helpSoftS: 10,     // l'outil qu'il faut brille doucement
-  helpStrongS: 18,   // puis il sautille
+  aideS: 10,        // s sans rien faire → le bouton d'aide 👆 bouge (l'aide ne vient jamais seule)
   carnetMax: 24,     // tampons montrés dans le carnet (les plus récents)
 };

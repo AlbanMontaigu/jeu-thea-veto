@@ -619,24 +619,30 @@ function leave() {
     .to(animalEl, { y: -vm(4), duration: .16, repeat: 5, yoyo: true }, '<'));
 }
 
-/* ====== Aide : si rien ne se passe, le bon outil brille, puis sautille ====== */
-let helpCalls = [], helpTween = null;
+/* ====== Aide : seulement sur le bouton 👆 (kit, dans la bande du haut) ======
+   L'aide ne vient jamais seule (Alban, 06/12/2026) : SETTINGS.aideS s sans rien faire → seul le bouton bouge.
+   Une tape dessus → le bon outil brille et sautille, jusqu'au prochain geste. */
+const aide = window.TheaKit && TheaKit.help ? TheaKit.help({ into: $('.bar'), idle: SETTINGS.aideS, onAsk: () => showHelp() })
+  : { arm() {}, stop() {} };
+if (aide.button) $('.bar .kit').after(aide.button);
+let helpTween = null;
 function clearHelp() {
-  helpCalls.forEach(c => c.kill()); helpCalls = [];
   if (helpTween) { helpTween.kill(); helpTween = null; }
   $$('.outil').forEach(n => { n.classList.remove('aide'); gsap.set(n, { y: 0 }); });
+  aide.stop();
 }
 // l'outil attendu : le premier outil d'examen qui révèle le bobo, ou le soin suivant
 const waiting = () => game.phase === 'soin' || game.phase === 'examen';
 const helpTarget = () => $(`.outil[data-tool="${game.phase === 'examen' ? Object.keys(BOBOS[game.bobo].exam)[0] : game.soins[game.step]}"]`);
 function armHelp() {
   clearHelp();
-  helpCalls.push(gsap.delayedCall(SETTINGS.helpSoftS, () => { if (waiting()) helpTarget().classList.add('aide'); }));
-  helpCalls.push(gsap.delayedCall(SETTINGS.helpStrongS, () => {
-    if (!waiting()) return;
-    const t = helpTarget(); t.classList.add('aide');
-    helpTween = gsap.to(t, { y: -vm(2), duration: .3, repeat: -1, yoyo: true, repeatDelay: .4, ease: 'power1.out' });
-  }));
+  if (waiting()) aide.arm();
+}
+function showHelp() {
+  if (!waiting() || helpTween) return;
+  const t = helpTarget(); if (!t) return;
+  t.classList.add('aide');
+  helpTween = gsap.to(t, { y: -vm(2), duration: .3, repeat: -1, yoyo: true, repeatDelay: .4, ease: 'power1.out' });
 }
 // une tape sur le doudou relance l'attente (elle s'intéresse) et le fait réagir
 animalEl.addEventListener('pointerdown', () => {
