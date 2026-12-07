@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'veto-20261207-0807-7d664e';
+const VERSION = 'veto-20261207-0816-1a0b5b';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js', './vendor/confetti.browser.js',
@@ -9,7 +9,7 @@ const FILES = [
   './sounds/chien.wav', './sounds/chat.wav', './sounds/lapin.wav', './sounds/ours.wav', './sounds/cochon.wav', './sounds/souris.wav',
   './sounds/spray.wav', './sounds/bulles.wav', './sounds/dodo.wav', './sounds/glace.wav', './sounds/toux.wav', './sounds/coeur.wav',
   './sounds/coeurvite.wav', './sounds/zoom.wav', './sounds/clic.wav',
-  './art/bg-l.webp', './art/bg-p.webp', './art/table.webp',
+  './art/bg-l.webp', './art/bg-p.webp', './art/table-haut.webp', './art/pied-g.webp', './art/pied-d.webp',
   './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 

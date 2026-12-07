@@ -710,6 +710,14 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 if (window.TheaKit) { TheaKit.dock($('.bar .kit')); if (TheaKit.buildIn) TheaKit.buildIn($('.bar')); }
 $('.icone', carnetBtn).innerHTML = CARNET_ICON;
 buildMallette();
+// la table posée au sol : ses pieds descendent jusqu'au parquet du décor (fond `cover` calé en bas, SETTINGS.sol)
+function poseTable() {
+  const sc = $('.scene'), W = document.body.clientWidth, H = document.body.clientHeight;
+  const [iw, ih, f] = SETTINGS.sol[matchMedia('(orientation: portrait)').matches ? 'p' : 'l'];
+  const sol = H - (1 - f) * ih * Math.max(W / iw, H / ih), pieds = Math.min(sol + SETTINGS.solPied * (H - sol), H - 4);
+  sc.style.setProperty('--pied', Math.max(0, pieds - sc.getBoundingClientRect().bottom).toFixed(1) + 'px');
+}
+new ResizeObserver(poseTable).observe($('.table-zone'));
 loadCarnet(); drawCarnetCount();
 window.addEventListener('hashchange', () => { readHash(); drawLevels(); startRound(); });
 readHash(); drawLevels();

@@ -51,9 +51,23 @@ body[data-niveau="3"] { --outil: max(14.5vmin, 46px); }
 /* la table d'examen (peinte) et le doudou assis dessus : une scène aux proportions fixes, la plus grande possible dans sa case */
 .table-zone { grid-area: table; position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0;
   container-type: size; }
-.scene { position: relative; width: min(100cqw, 97cqh); aspect-ratio: 100 / 103; }
+.scene { --pied: 0px; position: relative; width: min(100cqw, 97cqh); aspect-ratio: 100 / 103; }
 .table { position: absolute; left: 0; bottom: 0; width: 100%; aspect-ratio: 1399 / 458;
-  background: url(art/table.webp) center / 100% 100% no-repeat; filter: drop-shadow(0 1.2vmin 1vmin rgba(70, 50, 30, .25)); }
+  background: url(art/table-haut.webp) center / 100% 100% no-repeat; }
+/* les pieds descendent jusqu'au parquet du décor : --pied (px) = rallonge posée par le moteur (poseTable, SETTINGS.sol) ;
+   pied étiré au milieu (border-image), bout arrondi intact ; ombre douce au sol. Les outils passent devant (z-index). */
+.pieds { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; container-type: inline-size; pointer-events: none; }
+.pied { position: absolute; border: 0 solid transparent; bottom: calc(-1 * var(--pied)); height: calc(6.862cqw + var(--pied));
+  border-image: url(art/pied-g.webp) 14 0 50 0 fill / 1cqw 0 3.574cqw 0 stretch; width: 11.437%; }
+.pied.g { left: 9.864%; }
+.pied.d { left: 77.127%; border-image-source: url(art/pied-d.webp); }
+.pied.dos { left: 94.067%; width: 4.003%; bottom: calc(10.436cqw - var(--pied)); height: calc(5.432cqw + var(--pied));
+  border-image-source: url(art/pied-d.webp); border-image-width: .35cqw 0 1.25cqw 0; filter: brightness(.82); }
+.ombre { position: absolute; left: 2%; width: 98%; bottom: calc(-1 * var(--pied) - 2.5cqw); height: 14cqw;
+  background: radial-gradient(closest-side, rgba(70, 50, 30, .34), rgba(70, 50, 30, .16) 65%, transparent); }
+.pied::after { content: ""; position: absolute; left: -22%; right: -22%; bottom: -1.1cqw; height: 2.4cqw; z-index: -1;
+  background: radial-gradient(closest-side, rgba(60, 40, 20, .45), transparent); }
+.mallette, .plateau { position: relative; z-index: 2; }
 /* portrait : la table peut dépasser de l'écran sur les côtés (meuble coupé), le doudou y gagne en taille ; il reste entier */
 @media (orientation: portrait) { .scene { flex: none; width: min(128cqw, 97cqh); } .cabinet { overflow-x: clip; } }
 .animal { position: absolute; left: 18%; bottom: 18%; width: 64%; aspect-ratio: 200 / 250; z-index: 1; }

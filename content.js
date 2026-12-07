@@ -91,4 +91,7 @@ const LEVELS = {
 const SETTINGS = {
   aideS: 10,        // s sans rien faire → le bouton d'aide 👆 bouge (l'aide ne vient jamais seule)
   carnetMax: 24,     // tampons montrés dans le carnet (les plus récents)
+  // décor peint (fond `cover` calé en bas) : [largeur, hauteur, ligne du sol (bas de la plinthe) en fraction de la hauteur]
+  sol: { l: [1920, 1047, .86], p: [1080, 1925, .84] },
+  solPied: .25,      // les pieds de la table se posent à ce quart de la profondeur du parquet (rallongés s'il le faut)
 };
