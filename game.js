@@ -189,8 +189,7 @@ function animateBobo() {
     $$('.anim-beat', s).forEach(n => gsap.to(n, { scale: 1.3, duration: .18, repeat: -1, yoyo: true, ease: 'power1.out', svgOrigin: n.dataset.o }));
     $$('.anim-spin', s).forEach(n => gsap.to(n, { rotation: 360, duration: 3, repeat: -1, ease: 'none', svgOrigin: n.dataset.o }));
     $$('.anim-ouch', s).forEach(n => gsap.to(n, { opacity: .25, duration: .4, repeat: -1, yoyo: true }));
-    $$('.anim-paw', s).forEach(n => gsap.to(n, { rotation: 10, duration: .3, repeat: -1, yoyo: true, svgOrigin: n.dataset.o }));
-    $$('.anim-scratch', s).forEach(n => gsap.to(n, { y: 10, duration: .15, repeat: -1, yoyo: true }));
+    $$('.anim-scratch', s).forEach(n => gsap.to(n, { x: 3, y: 4, duration: .15, repeat: -1, yoyo: true }));
     $$('.anim-shiver', s).forEach(n => gsap.to(n, { x: 2.5, duration: .06, repeat: -1, yoyo: true }));
     $$('.anim-puff circle', s).forEach((n, i) => gsap.fromTo(n, { scale: .3, opacity: 1, x: 0 },
       { scale: 1.3, opacity: 0, x: -8, duration: .9, repeat: -1, delay: i * .15, repeatDelay: .9, transformOrigin: '50% 50%' }));
@@ -587,14 +586,16 @@ function happy() {
   game.phase = 'fete';
   $$('.outil.utilise').forEach(n => n.classList.remove('utilise'));
   setFace('content');
-  const c = centerOf(animalEl), a = ANIMALS[game.animal];
+  const c = centerOf(animalEl), a = ANIMALS[game.animal], bras = $$('.bras', animalEl);
   Scope.run(() => gsap.timeline({ onComplete: Scope.bind(stamp) })
+    .to(bras, { rotation: i => i ? -120 : 120, svgOrigin: i => bras[i].dataset.o, duration: .25, ease: 'back.out(2)' }, 0)   // bras en l'air
     .to(animalEl, { y: -vm(7), rotation: -8, duration: .22, yoyo: true, repeat: 1, ease: 'power1.out', transformOrigin: '50% 100%' })
     .to(animalEl, { y: -vm(7), rotation: 8, duration: .22, yoyo: true, repeat: 1, ease: 'power1.out' })
     .add(() => { setFace('cri'); sound(a.cry); burst(c.x, c.y - vm(14), () => NOTE(pick(['#8e6bff', '#2ec4b6', '#ff5c93'])), 6, 6); })
     .to(animalEl, { rotation: 360, duration: .7, ease: 'power2.inOut' }, '+=.1')
     .add(() => { setFace('content'); party(); })
     .to(animalEl, { y: -vm(5), duration: .2, yoyo: true, repeat: 3, ease: 'power1.out' })
+    .to(bras, { rotation: 0, duration: .25 }, '-=.2')
     .set(animalEl, { rotation: 0 }));
 }
 

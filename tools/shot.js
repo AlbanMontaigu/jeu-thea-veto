@@ -31,8 +31,11 @@ const server = http.createServer((req, res) => {
         await p.waitForTimeout(900); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); }
       await p.screenshot({ path: path.join(OUT, `${tag}-${a}-${bo}${ex ? '-' + ex : ''}.png`) });
       if (ex) await p.waitForFunction(() => game.phase !== 'examine');
-      if (!ex) { await p.evaluate(() => { gsap.globalTimeline.pause(); setFace('content'); }); await p.screenshot({ path: path.join(OUT, `${tag}-${a}-${bo}-gueri.png`) });
-        await p.evaluate(() => { gsap.globalTimeline.resume(); }); }
+      if (!ex) { await p.evaluate(() => { setFace('content');
+          $$('.bras', animalEl).forEach((n, i) => gsap.set(n, { rotation: i ? -120 : 120, svgOrigin: n.dataset.o }));   // bras en l'air, comme à la fête
+          gsap.globalTimeline.pause(); });
+        await p.screenshot({ path: path.join(OUT, `${tag}-${a}-${bo}-gueri.png`) });
+        await p.evaluate(() => { $$('.bras', animalEl).forEach(n => gsap.set(n, { rotation: 0 })); gsap.globalTimeline.resume(); }); }
     }
     if (tag === 'paysage') {
       await p.evaluate(() => { game.carnet = [{ a: 'chien', t: 'pansement', r: 5 }, { a: 'chat', t: 'linge', r: -8 }, { a: 'lapin', t: 'calin', r: 0 }, { a: 'cochon', t: 'pince', r: 10 }, { a: 'souris', t: 'bain', r: 3 }]; openCarnet(); });

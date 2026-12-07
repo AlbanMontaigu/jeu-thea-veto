@@ -1,6 +1,6 @@
 # Le vétérinaire des doudous
 
-https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bobo. Niveau 1 : le bobo se voit, un soin. Niveau 2 : il montre seulement un indice (se tient la patte, se gratte, tousse, tremble…), on l'examine avec la **mallette** (loupe, stéthoscope, lampe, thermomètre) : une bulle grossie montre le vrai bobo, ou « tout va bien » ; puis on soigne. Niveau 3 : examen + parfois deux soins dans l'ordre, plus de leurres. Une tape, ou glisser l'outil sur lui. Guéri : il danse, fait son cri, tampon dans le carnet. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
+https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bobo. Niveau 1 : le bobo se voit, un soin. Niveau 2 : il montre seulement un indice (la partie qui fait mal rougit en pulsant avec des traits « aïe », il se gratte, tousse, tremble… ; jamais de patte volante : 2 bras à l'épaule, 2 jambes devant, `.bras` levés à la fête), on l'examine avec la **mallette** (loupe, stéthoscope, lampe, thermomètre) : une bulle grossie montre le vrai bobo, ou « tout va bien » ; puis on soigne. Niveau 3 : examen + parfois deux soins dans l'ordre, plus de leurres. Une tape, ou glisser l'outil sur lui. Guéri : il danse, fait son cri, tampon dans le carnet. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
 
 ## Fichiers (où chercher)
 

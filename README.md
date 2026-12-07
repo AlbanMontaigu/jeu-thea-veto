@@ -7,7 +7,7 @@ Jeu pour Théa (3 ans), sur tablette, sans texte ni voix : https://veto.montaigu
 Un doudou arrive en sautillant sur la table d'examen, l'air triste. Trois niveaux (pastilles à 1, 2, 3 points en haut, gardés sur la tablette) :
 
 - **Niveau 1** : le bobo se voit, un seul soin. Plateau de 3 outils (le bon + 2 leurres).
-- **Niveau 2** : le doudou montre seulement un **indice** (il se tient la patte ou la joue, se gratte, tousse, tremble, se tient le ventre, frissonne). On l'**examine** avec un outil de la **mallette rouge** (loupe, stéthoscope, lampe, thermomètre) : l'outil va sur lui et une bulle grossie montre ce qu'il y a (une écharde, des puces, la gorge rouge, le cœur qui bat vite…). Le mauvais outil d'examen montre « tout va bien » (poil propre, cœur calme, bouche rose, thermomètre bas) et revient. Soigner avant d'examiner : il secoue la tête et la mallette sautille. Puis un soin. Plateau de 4 outils.
+- **Niveau 2** : le doudou montre seulement un **indice** (la partie qui fait mal rougit en pulsant avec des petits traits « aïe », il se gratte, tousse, tremble, son ventre gargouille, il frissonne ; jamais de patte en plus : il a 2 bras et 2 jambes). On l'**examine** avec un outil de la **mallette rouge** (loupe, stéthoscope, lampe, thermomètre) : l'outil va sur lui et une bulle grossie montre ce qu'il y a (une écharde, des puces, la gorge rouge, le cœur qui bat vite…). Le mauvais outil d'examen montre « tout va bien » (poil propre, cœur calme, bouche rose, thermomètre bas) et revient. Soigner avant d'examiner : il secoue la tête et la mallette sautille. Puis un soin. Plateau de 4 outils.
 - **Niveau 3** : examen + parfois **deux soins dans l'ordre** (désinfecter puis pansement, pince puis pansement, glace puis bandage, linge mouillé puis dodo sous la couverture). Le deuxième d'abord : il secoue la tête. Plateau de 6 outils (4 leurres).
 
 Les 25 bobos et leurs soins (11 ajoutés le 29/11/2026, chacun avec un soin nouveau, cachés aux niveaux 2-3, presque tous à deux soins au niveau 3) :
@@ -17,27 +17,27 @@ Les 25 bobos et leurs soins (11 ajoutés le 29/11/2026, chacun avec un soin nouv
 | coupure (patte, tête, oreille, ventre, queue) | tache rouge | (désinfectant →) pansement pile sur la tache |
 | bosse | bosse rouge et étoiles sur la tête | poche de glace : la bosse dégonfle |
 | foulure | patte rouge gonflée | (glace →) bandage qui s'enroule |
-| écharde | se tient la patte → loupe | pince (l'écharde sort, « pop ») (→ pansement) |
+| écharde | aïe à la patte → loupe | pince (l'écharde sort, « pop ») (→ pansement) |
 | puces | se gratte → loupe : petites bêtes | bain moussant : elles s'envolent |
 | boutons | se gratte → loupe : boutons rouges | crème étalée en frottant |
 | fièvre | frissonne, patte au front → thermomètre | linge mouillé sur le front (→ couverture, dodo) |
 | gorge | tousse → lampe (gorge rouge) ou stéthoscope | sirop à la cuillère |
-| oreille | se tient l'oreille → lampe : saleté | coton-tige |
-| dent | se tient la joue → lampe : dent abîmée | brosse à dents |
-| faim | se tient le ventre → stéthoscope : gargouillis | biberon |
+| oreille | aïe à l'oreille → lampe : saleté | coton-tige |
+| dent | aïe à la joue → lampe : dent abîmée | brosse à dents |
+| faim | ventre qui gargouille → stéthoscope : gargouillis | biberon |
 | peur | tremble → stéthoscope : cœur qui bat vite | câlin |
 | triste | larmes, petit nuage | câlin |
 | fatigué | cernes, rêve de lune | couverture : dodo, Zzz dessinés |
 | rhume | éternue, patte au nez → lampe : narines qui coulent | (sérum →) mouchoir |
 | poussière dans l'œil | se frotte l'œil → lampe : grain dans l'œil | gouttes de collyre |
 | voit flou | plisse les yeux → loupe : étoile en double | lunettes posées sur le nez |
-| piqûre d'abeille (queue) | se tient la queue → loupe : dard | (pince : le dard sort →) baume |
+| piqûre d'abeille (queue) | aïe à la queue → loupe : dard | (pince : le dard sort →) baume |
 | coup de soleil | soleil au-dessus, transpire → loupe : peau rouge qui pèle | crème après-soleil (→ chapeau de paille) |
 | hoquet | poitrine qui saute → stéthoscope : bonds | verre d'eau |
-| mal au ventre | se tient le ventre → stéthoscope : spirale verte | bouillotte posée sur le ventre (→ tasse chaude) |
+| mal au ventre | ventre qui gargouille → stéthoscope : spirale verte | bouillotte posée sur le ventre (→ tasse chaude) |
 | poux | se gratte la tête → loupe : petites bêtes et lentes | (shampoing →) peigne : elles s'envolent |
-| griffes trop longues | se tient la patte → loupe : longues griffes | coupe-ongles, clic clic (→ lime) |
-| tique (oreille) | se tient l'oreille → loupe : tique | tire-tique qui tourne (→ désinfectant) |
+| griffes trop longues | aïe à la patte → loupe : longues griffes | coupe-ongles, clic clic (→ lime) |
+| tique (oreille) | aïe à l'oreille → loupe : tique | tire-tique qui tourne (→ désinfectant) |
 | froid | tremble → thermomètre tout bas, flocons | écharpe autour du cou (→ tasse chaude) |
 
 Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis laisse un **tampon** (sa tête + l'outil principal) qui file dans le **carnet de santé** (bouton bleu en haut à droite, 24 derniers tampons).

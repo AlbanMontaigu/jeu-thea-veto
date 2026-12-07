@@ -3,7 +3,7 @@
        .face (expression), .bobo (le mal visible), .soins (pansements posés, restent jusqu'au départ)
    - FACES[état](animal) : triste | ok | content | cri | non | aie | dodo
    - BOBO_ART[bobo](animal, zone) : le bobo qui se voit (niveau 1, ou après l'examen)
-   - HINT_ART[indice](animal, zone) : l'indice avant l'examen (il se tient la patte, se gratte, tousse, tremble…)
+   - HINT_ART[indice](animal, zone) : l'indice avant l'examen (la zone rougit et pulse, il se gratte, tousse, tremble… ; jamais de membre en plus)
    - ZOOM_ART[bobo](animal, outil) / ZOOM_OK[outil](animal) : ce que montre la bulle d'examen (viewBox 0 0 100 100)
    - TOOL_ICON[outil] : icônes du plateau et de la mallette (viewBox 0 0 100 100)
    - PLASTER, BANDAGE, LINGE, BLANKET : soins posés ; STAMP(animal, outil) : tampon du carnet ; STAR, NOTE, ZZZ, BUBBLE */
@@ -102,20 +102,22 @@ function animalSVG(id) {
   const a = ANIMALS[id], e = edgeOf(a), pad = I(id);
   const whiskers = a.whiskers ? `<g stroke="${a.dark}" stroke-width="1.5" stroke-linecap="round" opacity=".6" fill="none">
       <path d="M76 96 Q62 90 50 90"/><path d="M76 101 Q62 102 50 105"/><path d="M124 96 Q138 90 150 90"/><path d="M124 101 Q138 102 150 105"/></g>` : '';
-  // pied (semelle vue de face) : coussinet + trois doigts ; x = centre du pied
-  const foot = (x, m) => `${plush(`ellipse cx="${x}" cy="208" rx="25" ry="14"`, F(id), e)}
-    <ellipse cx="${x - 4 * m}" cy="211" rx="9" ry="6" fill="${pad}"/>${[-13, -4, 5].map((dx, i) => `<circle cx="${x + dx * m}" cy="${201 + (i === 1 ? -2 : 0)}" r="3.2" fill="${pad}"/>`).join('')}`;
-  const arm = x => `${plush(`ellipse cx="${x}" cy="196" rx="15.5" ry="20.5"`, F(id), e)}
-    <path d="M${x - 7} 211 q3.5 3 7 0 q3.5 3 7 0" fill="none" stroke="${e}" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/>`;
+  // assis, vu de face : 2 jambes devant (semelle tournée vers nous : coussinet + trois doigts), x = centre du pied
+  const leg = (x, m) => `${plush(`ellipse cx="${x - 4 * m}" cy="196" rx="24" ry="16"`, F(id), e)}
+    ${plush(`ellipse cx="${x}" cy="204" rx="16" ry="17"`, F(id), e)}
+    <ellipse cx="${x}" cy="209" rx="8.5" ry="6.5" fill="${pad}"/>${[-8, 0, 8].map(dx => `<circle cx="${x + dx}" cy="${dx ? 197 : 195}" r="3.1" fill="${pad}"/>`).join('')}`;
+  // 2 bras attachés à l'épaule (x, 124), le long du corps, la main posée sur le côté du ventre ; m = côté (1 gauche, -1 droite)
+  const arm = (x, m) => `<g class="bras" data-o="${x} 124">${plush(`ellipse cx="${x + 4 * m}" cy="150" rx="13.5" ry="27" transform="rotate(${-14 * m} ${x + 4 * m} 150)"`, F(id), e)}
+    <path d="M${x + 4 * m} 170 q${2.5 * m} 4 ${7 * m} 2 M${x + 2 * m} 173 q${3 * m} 3.5 ${7 * m} 1" fill="none" stroke="${e}" stroke-width="1.4" stroke-linecap="round" stroke-opacity=".5"/></g>`;
   return `<svg viewBox="0 -20 200 250" class="animal-svg" data-animal="${id}">
-    <ellipse cx="100" cy="222" rx="86" ry="11" fill="url(#ombre-sol)"/>
+    <ellipse cx="100" cy="222" rx="72" ry="10" fill="url(#ombre-sol)"/>
     <g class="tail">${TAILS[a.tail](a)}</g>
-    ${plush('ellipse cx="100" cy="158" rx="56" ry="54"', F(id), e)}
-    <ellipse cx="100" cy="124" rx="42" ry="12" fill="${shade(a.fur, .5)}" opacity=".22"/>
-    ${plush('ellipse cx="100" cy="166" rx="34" ry="36"', L(id), shade(a.light, .3), false)}
-    ${stitch('ellipse cx="100" cy="166" rx="29.5" ry="31.5"', shade(a.light, .5), .45)}
-    ${foot(58, 1)}${foot(142, -1)}
-    ${arm(80)}${arm(120)}
+    ${plush('ellipse cx="100" cy="160" rx="52" ry="52"', F(id), e)}
+    <ellipse cx="100" cy="124" rx="40" ry="12" fill="${shade(a.fur, .5)}" opacity=".22"/>
+    ${plush('ellipse cx="100" cy="162" rx="30" ry="33"', L(id), shade(a.light, .3), false)}
+    ${stitch('ellipse cx="100" cy="162" rx="25.5" ry="28.5"', shade(a.light, .5), .45)}
+    ${leg(78, 1)}${leg(122, -1)}
+    ${arm(56, 1)}${arm(144, -1)}
     ${HEAD(a)}
     ${whiskers}
     <g class="bobo"></g>
@@ -246,29 +248,29 @@ const SHIVER = `<g class="anim-shiver" fill="none" stroke="#7cc8ff" stroke-width
   <path d="M40 118 q-6 6 0 12 q6 6 0 12"/><path d="M30 124 q-5 5 0 10 q5 5 0 10"/><path d="M160 118 q6 6 0 12 q-6 6 0 12"/><path d="M170 124 q5 5 0 10 q-5 5 0 10"/></g>`;
 const THOUGHT = inner => `<g class="anim-bubble"><circle cx="150" cy="26" r="4" fill="#fff" stroke="#c9d3e0" stroke-width="2"/><circle cx="160" cy="12" r="6" fill="#fff" stroke="#c9d3e0" stroke-width="2"/>
   <ellipse cx="176" cy="-6" rx="22" ry="16" fill="#fff" stroke="#c9d3e0" stroke-width="2"/>${inner}</g>`;
-const PAW = (a, x, y) => `<g class="anim-paw" data-o="${x} ${y}"><ellipse cx="${x}" cy="${y}" rx="13" ry="11" fill="${a.fur}" stroke="${a.dark}" stroke-opacity=".45" stroke-width="2"/>
-  <g fill="${a.dark}" opacity=".45"><circle cx="${x - 6}" cy="${y - 4}" r="2.4"/><circle cx="${x}" cy="${y - 6}" r="2.4"/><circle cx="${x + 6}" cy="${y - 4}" r="2.4"/></g></g>`;
+/* Là où ça fait mal : une lueur rouge qui pulse doucement (jamais un membre en plus). */
+const SORE = (x, y, r = 14) => `<g class="anim-pulse" data-o="${x} ${y}"><circle cx="${x}" cy="${y}" r="${r}" fill="#ff5c6c" opacity=".3"/><circle cx="${x}" cy="${y}" r="${r * .5}" fill="#ff5c6c" opacity=".25"/></g>`;
 const OUCH = (x, y) => `<g class="anim-ouch" stroke="#e63946" stroke-width="3" stroke-linecap="round" fill="none">
   <path d="M${x - 16} ${y - 14} l-6 -6"/><path d="M${x} ${y - 20} v-8"/><path d="M${x + 16} ${y - 14} l6 -6"/></g>`;
 
 /* L'indice, avant l'examen (niveaux 2 et 3) : il montre où ça ne va pas, sans dire quoi. */
 const HINT_ART = {
-  aie: (id, z) => { const [x, y] = ZONES[z](id); return PAW(ANIMALS[id], x + 6, y + 4) + OUCH(x, y); },
+  aie: (id, z) => { const [x, y] = ZONES[z](id); return SORE(x, y) + OUCH(x, y); },
   gratte: id => `<g class="anim-ouch" fill="none" stroke="${ANIMALS[id].dark}" stroke-width="3" stroke-linecap="round" opacity=".7">
-      <path d="M84 146 l10 -5 M82 158 l12 -5 M86 170 l10 -5"/></g>${PAW(ANIMALS[id], 122, 156).replace('anim-paw', 'anim-scratch')}`,
-  chaud: id => PAW(ANIMALS[id], 112, 42) + SHIVER,
+      <path d="M84 146 l10 -5 M82 158 l12 -5 M86 170 l10 -5"/></g><g class="anim-scratch" fill="none" stroke="${ANIMALS[id].dark}" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M110 150 l10 -5 M112 162 l10 -5"/></g>`,
+  chaud: () => SORE(100, 44, 16) + SHIVER,
   toux: () => PUFFS + `<g class="anim-ouch" stroke="#8aa0b8" stroke-width="2.5" stroke-linecap="round"><path d="M80 104 l-6 -3 M80 112 h-7"/></g>`,
   ventre: id => `<g class="anim-tummy" fill="none" stroke="#a0522d" stroke-width="2.5" stroke-linecap="round" opacity=".75">
-      <path d="M76 146 l-6 -4 M76 176 l-6 4"/></g>${PAW(ANIMALS[id], 112, 160)}`,
+      <path d="M76 146 l-6 -4 M76 176 l-6 4"/></g>${SORE(100, 162, 18)}`,
   tremble: () => SHIVER + `<path class="anim-ouch" d="M150 40 q6 10 0 14 q-6 -4 0 -14z" fill="#7cc8ff" stroke="#fff" stroke-width="1.5"/>`,
-  atchoum: id => PAW(ANIMALS[id], 116, 100) + SNEEZE,
-  frotte: id => PAW(ANIMALS[id], 84, 78),
+  atchoum: () => SORE(100, 89, 12) + SNEEZE,
+  frotte: () => SORE(80, 70, 13) + `<g class="anim-tears" fill="#6ec3ff"><path d="M74 82 q5 9 0 13 q-5 -4 0 -13z"/></g>`,
   plisse: () => `<g class="anim-ouch" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"><path d="M62 58 l-8 -5 M62 82 l-8 5 M138 58 l8 -5 M138 82 l8 5"/></g>`,
   soleil: () => `<g class="anim-spin" data-o="160 4">${SUN(160, 4, 13)}</g><g class="anim-sweat" fill="#7cc8ff" stroke="#fff" stroke-width="1.5"><path d="M48 42 q6 10 0 14 q-6 -4 0 -14z"/></g>`,
   hic: () => `<g class="anim-beat" data-o="100 134"><circle cx="100" cy="134" r="7" fill="#9fd8ff" opacity=".6"/></g>
     <g class="anim-ouch" stroke="#8aa0b8" stroke-width="2.5" stroke-linecap="round"><path d="M124 100 l7 -4 M126 108 h8"/></g>`,
   grattetete: id => `<g class="anim-ouch" fill="none" stroke="${ANIMALS[id].dark}" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M86 22 l6 -8 M100 18 v-9 M114 22 l-6 -8"/></g>
-    ${PAW(ANIMALS[id], 116, 40).replace('anim-paw', 'anim-scratch')}`,
+    <g class="anim-scratch" fill="none" stroke="${ANIMALS[id].dark}" stroke-width="3" stroke-linecap="round" opacity=".7"><path d="M122 30 l8 -6 M128 40 l8 -6"/></g>`,
 };
 
 /* La bulle d'examen (viewBox 0 0 100 100, découpée en rond par le moteur). Classes animées : z-beat, z-hop, z-wave, z-mercure. */
