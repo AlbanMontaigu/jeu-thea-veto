@@ -644,6 +644,11 @@ function showHelp() {
   const t = helpTarget(); if (!t) return;
   t.classList.add('aide');
   helpTween = gsap.to(t, { y: -vm(2), duration: .3, repeat: -1, yoyo: true, repeatDelay: .4, ease: 'power1.out' });
+  // projecteur + main du kit qui emmène l'outil sur le bobo (Alban, 07/12/2026 : l'aide doit se voir)
+  if (!window.TheaKit || !TheaKit.show) return;
+  const spot = () => { const g = layer('bobo'), r = g && g.getBoundingClientRect();
+    return r && r.width > 4 && r.height > 4 && game.zone ? g : animalEl; };
+  TheaKit.show({ on: [t, spot], from: t, to: spot, pad: 1.5 });
 }
 // une tape sur le doudou relance l'attente (elle s'intéresse) et le fait réagir
 animalEl.addEventListener('pointerdown', () => {
