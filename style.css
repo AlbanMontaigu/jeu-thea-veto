@@ -1,6 +1,7 @@
 /* Le vétérinaire des doudous : mise en page et décor.
    Chaque élément de jeu a sa case : la table d'examen (le doudou) et le plateau d'outils ne se chevauchent pas ;
    les boutons du kit sont rangés dans la bande du haut (TheaKit.dock). CSS = décor ; ce qui réagit = GSAP. */
+html { background: #cfe9df; } /* le fond peint reste sur body (100dvh), même repère que le verre dépoli de la bande */
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
@@ -15,8 +16,14 @@ body { --bar: max(13vmin, 56px); --btn: max(9vmin, 44px); --pad: 2vmin; --gap: 2
 /* ---------- Bande du haut ---------- */
 .bar { position: relative; display: flex; align-items: center; gap: max(1.4vmin, 4px); padding: 0 max(2vmin, 6px); min-width: 0;
   --tk-size: var(--btn); --tk-help-size: max(12vmin, 46px);
-  background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)); box-shadow: 0 .4vmin 1.2vmin rgba(60, 90, 80, .12);
-  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  box-shadow: 0 .4vmin 1.2vmin rgba(60, 90, 80, .12); isolation: isolate; }
+/* verre dépoli : le décor flouté une fois pour toutes (même fond, même place que body) sous un voile blanc. Un backdrop-filter
+   recalculait l'écran entier hors écran à chaque image sur la tablette (FRAMEWORK § 17). */
+.bar::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; z-index: -2; pointer-events: none;
+  background: #cfe9df url(art/bg-l.webp) center 100% / cover no-repeat; filter: blur(3px); clip-path: inset(0 0 calc(100% - var(--bar)) 0); }
+@media (orientation: portrait) { .bar::before { background-image: url(art/bg-p.webp); } }
+.bar::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)); }
 .bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
 .bar .tk-build, .bar .tk-build.tk-build-in { position: absolute; right: 1vmin; bottom: .2vmin; margin: 0; transform: none; font-size: max(8px, 1.2vmin); }
 .carnet-btn { position: relative; margin-left: auto; flex: none; display: flex; align-items: center; justify-content: center;
@@ -72,6 +79,9 @@ body[data-niveau="3"] { --outil: max(14.5vmin, 46px); }
 @media (orientation: portrait) { .scene { flex: none; width: min(128cqw, 97cqh); } .cabinet { overflow-x: clip; } }
 .animal { position: absolute; left: 18%; bottom: 18%; width: 64%; aspect-ratio: 200 / 250; z-index: 1; }
 .animal svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* calques du doudou (moteur : calques, boucle) : corps | bobo (+ un calque par morceau animé) | visage et soins */
+.animal .calque-bobo, .animal .dessus { position: absolute; inset: 0; }
+.animal .boucle { position: absolute; will-change: transform; } /* petit calque rastérisé une fois, animé par le GPU */
 
 /* le plateau de soins (un plateau clair à rebord) : colonnes choisies par le moteur (--cl paysage, --cp portrait) */
 .plateau { grid-area: tools; display: grid; gap: var(--gap); place-content: center; place-items: center; align-self: center; min-height: 0;
@@ -113,7 +123,12 @@ body.examen .mallette { display: grid; }
 /* ---------- Effets ---------- */
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
 .flyer, .spark, .tampon, .zoom { position: absolute; left: 0; top: 0; }
-.zoom { filter: drop-shadow(0 .8vmin .8vmin rgba(0, 0, 0, .2)); }
+/* particules et dessins qui volent : un petit calque chacun, rastérisé une fois, déplacé par le GPU (FRAMEWORK § 17) */
+#fx > .flyer, #fx > .spark, #fx > .tampon { will-change: transform, opacity; }
+/* ombre de la bulle d'examen : un disque à box-shadow sous le dessin (même flou que l'ancien drop-shadow du rond,
+   mais calculé d'un coup, sans passe hors écran à chaque image quand le dedans bouge) */
+.zoom { isolation: isolate; }
+.zoom::before { content: ""; position: absolute; inset: 2%; z-index: -1; border-radius: 50%; box-shadow: 0 .8vmin .8vmin rgba(0, 0, 0, .2); }
 .flyer svg, .spark svg, .zoom svg { width: 100%; height: 100%; display: block; }
 .tampon { width: 30vmin; height: 30vmin; }
 .tampon svg { width: 100%; height: 100%; filter: drop-shadow(0 .6vmin .6vmin rgba(0, 0, 0, .2)); }

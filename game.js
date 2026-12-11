@@ -110,7 +110,20 @@ const game = {
   forced: null,      // #a=chien&b=coupure&z=patte
 };
 const svgEl = () => $('svg', animalEl);
-const layer = n => $(`g.${n}`, svgEl());
+const layer = n => $(`g.${n}`, animalEl);
+const boboEl = () => $('.calque-bobo', animalEl); // le bobo et ses boucles (calques HTML) : ce qu'on pâlit ou grossit
+// point du dessin → transform-origin d'un élément HTML qui couvre la boîte b ([x, y, l, h] dans le repère du dessin)
+const VB = s => s.getAttribute('viewBox').split(' ').map(Number);
+const originIn = (b, x, y) => `${(x - b[0]) / b[2] * 100}% ${(y - b[1]) / b[3] * 100}%`;
+const NS = 'http://www.w3.org/2000/svg';
+function svgLayer(cls, vb) { const n = document.createElementNS(NS, 'svg'); n.setAttribute('class', cls); n.setAttribute('viewBox', vb.join(' ')); return n; }
+/* Le doudou en trois calques superposés, au même repère : le corps (figé), le bobo, le dessus (visage, soins posés).
+   Le corps, plein de dégradés et de poil, n'est ainsi jamais repeint quand le bobo bouge (FRAMEWORK § 17). */
+function calques() {
+  const vb = VB(svgEl()), w = el('div', 'calque-bobo'), b = svgLayer('bobo-svg', vb), d = svgLayer('dessus', vb);
+  b.append(layer('bobo')); w.append(b); d.append(layer('face'), layer('soins'));
+  animalEl.append(w, d);
+}
 /* point du dessin (repère du SVG) → point de l'écran */
 function svgPt(x, y) {
   const s = svgEl(), m = s.getScreenCTM(), p = s.createSVGPoint(); p.x = x; p.y = y;
@@ -157,7 +170,7 @@ function startRound() {
   document.body.dataset.bobo = c.bobo;
   buildTray(trayFor(c.soins));
   gsap.set(animalEl, { clearProps: 'all' });
-  animalEl.innerHTML = animalSVG(c.animal);
+  animalEl.innerHTML = animalSVG(c.animal); calques();
   setFace('triste');
   showBobo(c.hidden ? HINT_ART[BOBOS[c.bobo].hint](c.animal, c.zone) : BOBO_ART[c.bobo](c.animal, c.zone), false);
   // il arrive en sautillant depuis la gauche
@@ -177,30 +190,68 @@ function ready() {
 /* Le calque du bobo : l'indice (avant l'examen) ou le bobo lui-même */
 function showBobo(html, animate = true) {
   const g = layer('bobo');
-  gsap.killTweensOf($$('*', g)); g.innerHTML = html;
+  gsap.killTweensOf($$('*', boboEl())); $$('.boucle', boboEl()).forEach(n => n.remove()); g.innerHTML = html;
   if (animate) animateBobo();
 }
 
-/* Le bobo bouge un peu pour attirer l'œil (sans clignoter fort) */
+/* Le bobo bouge un peu pour attirer l'œil (sans clignoter fort).
+   Chaque morceau animé part sur son propre calque (un <svg> HTML au même repère, posé sur le bobo) que le navigateur
+   anime en boucle (Web Animations : transform/opacity sur le GPU, dessin rastérisé une fois). Une boucle GSAP sur un
+   nœud du SVG repeignait le doudou à chaque image (FRAMEWORK § 17). Mêmes mouvements, durées et courbes qu'avant. */
+const EASE = { sine: 'cubic-bezier(.37,0,.63,1)', out: 'cubic-bezier(.25,.46,.45,.94)', in: 'cubic-bezier(.55,.085,.68,.53)', none: 'linear' };
+// yoyo + repeatDelay de GSAP : aller (d s, courbe e), pause r, retour (courbe inverse), pause r
+function allerRetour(de, a, d, r, e) {
+  const T = 2 * (d + r), back = e === 'out' ? 'in' : e;
+  return [[{ ...de, offset: 0, easing: EASE[e] }, { ...a, offset: d / T }, { ...a, offset: (d + r) / T, easing: EASE[back] },
+    { ...de, offset: (2 * d + r) / T }, { ...de, offset: 1 }], T];
+}
+// kf : images clés dans le repère du dessin (x, y, rotation, scale, opacity) ; o : centre des rotations et échelles (défaut : milieu du morceau)
+function boucle(n, kf, { d, e = 'out', yoyo = true, r = 0, delay = 0, o } = {}) {
+  const g = layer('bobo'), vb = VB(svgEl()), bb = n.getBBox(), m = 6;
+  const box = [bb.x - m, bb.y - m, bb.width + 2 * m, bb.height + 2 * m];
+  const op = parseFloat(getComputedStyle(n).opacity); // GSAP remplaçait l'opacité propre du nœud : le calque la compense
+  const s = svgLayer('boucle', box), c = o || [bb.x + bb.width / 2, bb.y + bb.height / 2];
+  // le calque est rastérisé une fois (will-change) : s'il grossit, on le dessine à sa taille maximale S et l'échelle animée reste ≤ 1 (net au pic)
+  const S = Math.max(1, ...kf.map(f => f.scale || 1)), at = [c[0] + (box[0] - c[0]) * S, c[1] + (box[1] - c[1]) * S, box[2] * S, box[3] * S];
+  Object.assign(s.style, { left: `${(at[0] - vb[0]) / vb[2] * 100}%`, top: `${(at[1] - vb[1]) / vb[3] * 100}%`,
+    width: `${at[2] / vb[2] * 100}%`, height: `${at[3] / vb[3] * 100}%`, transformOrigin: originIn(box, ...c) });
+  let into = s; const chain = [];
+  for (let p = n.parentNode; p && p !== g; p = p.parentNode) chain.unshift(p);
+  chain.forEach(p => { const c = p.cloneNode(false); c.removeAttribute('class'); into.appendChild(c); into = c; }); // fill, stroke… du groupe
+  into.appendChild(n); boboEl().appendChild(s);
+  const conv = f => {
+    const k = { ...f };
+    if ('x' in f || 'y' in f) { k.translate = `${(f.x || 0) / at[2] * 100}% ${(f.y || 0) / at[3] * 100}%`; delete k.x; delete k.y; }
+    if ('rotation' in f) { k.rotate = f.rotation + 'deg'; delete k.rotation; }
+    if ('scale' in f) k.scale = f.scale / S;
+    if ('opacity' in f) k.opacity = op > 0 ? Math.min(1, f.opacity / op) : f.opacity;
+    return k;
+  };
+  let frames = kf, dur = d;
+  if (yoyo && r) [frames, dur] = allerRetour(kf[0], kf[1], d, r, e);
+  else frames = [{ ...kf[0], easing: EASE[e] }, ...kf.slice(1)];
+  s.animate(frames.map(conv), { duration: dur * 1000, delay: delay * 1000, iterations: Infinity,
+    direction: yoyo && !r ? 'alternate' : 'normal', fill: 'backwards' });
+}
+const oOf = n => n.dataset.o.split(' ').map(Number);
 function animateBobo() {
   const s = layer('bobo'), B = BOBOS[game.bobo];
-  Scope.run(() => {
-    $$('.anim-pulse', s).forEach(n => gsap.to(n, { scale: 1.25, duration: .6, repeat: -1, yoyo: true, ease: 'sine.inOut', svgOrigin: n.dataset.o }));
-    $$('.anim-beat', s).forEach(n => gsap.to(n, { scale: 1.3, duration: .18, repeat: -1, yoyo: true, ease: 'power1.out', svgOrigin: n.dataset.o }));
-    $$('.anim-spin', s).forEach(n => gsap.to(n, { rotation: 360, duration: 3, repeat: -1, ease: 'none', svgOrigin: n.dataset.o }));
-    $$('.anim-ouch', s).forEach(n => gsap.to(n, { opacity: .25, duration: .4, repeat: -1, yoyo: true }));
-    $$('.anim-scratch', s).forEach(n => gsap.to(n, { x: 3, y: 4, duration: .15, repeat: -1, yoyo: true }));
-    $$('.anim-shiver', s).forEach(n => gsap.to(n, { x: 2.5, duration: .06, repeat: -1, yoyo: true }));
-    $$('.anim-puff circle', s).forEach((n, i) => gsap.fromTo(n, { scale: .3, opacity: 1, x: 0 },
-      { scale: 1.3, opacity: 0, x: -8, duration: .9, repeat: -1, delay: i * .15, repeatDelay: .9, transformOrigin: '50% 50%' }));
-    $$('.anim-hop .puce', s).forEach((n, i) => gsap.to(n, { y: -7, duration: .2, repeat: -1, yoyo: true, repeatDelay: rand(.2, .8), delay: i * .13 }));
-    $$('.anim-tears path', s).forEach((n, i) => gsap.fromTo(n, { y: 0, opacity: 1 }, { y: 22, opacity: 0, duration: 1.1, repeat: -1, delay: i * .5, ease: 'power1.in' }));
-    $$('.anim-sweat path', s).forEach((n, i) => gsap.to(n, { y: 6, duration: .7, repeat: -1, yoyo: true, delay: i * .25, ease: 'sine.inOut' }));
-    $$('.anim-cloud', s).forEach(n => gsap.to(n, { x: 6, duration: 1.4, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    $$('.anim-tummy', s).forEach(n => gsap.to(n, { rotation: 12, svgOrigin: '100 160', duration: .25, repeat: -1, yoyo: true, repeatDelay: .8 }));
-    $$('.anim-bubble', s).forEach(n => gsap.to(n, { y: -4, duration: 1.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }));
-    if (B.snd && (B.snd !== 'coeurvite' || game.revealed || !game.hidden)) gsap.delayedCall(.5, Scope.bind(() => sound(B.snd)));
-  });
+  $$('.anim-pulse', s).forEach(n => boucle(n, [{ scale: 1 }, { scale: 1.25 }], { d: .6, e: 'sine', o: oOf(n) }));
+  $$('.anim-beat', s).forEach(n => boucle(n, [{ scale: 1 }, { scale: 1.3 }], { d: .18, o: oOf(n) }));
+  $$('.anim-spin', s).forEach(n => boucle(n, [{ rotation: 0 }, { rotation: 360 }], { d: 3, e: 'none', yoyo: false, o: oOf(n) }));
+  $$('.anim-ouch', s).forEach(n => boucle(n, [{ opacity: parseFloat(getComputedStyle(n).opacity) }, { opacity: .25 }], { d: .4 }));
+  $$('.anim-scratch', s).forEach(n => boucle(n, [{ x: 0, y: 0 }, { x: 3, y: 4 }], { d: .15 }));
+  $$('.anim-shiver', s).forEach(n => boucle(n, [{ x: 0 }, { x: 2.5 }], { d: .06 }));
+  // fumée : grossit et s'efface en 0,9 s, puis attend 0,9 s
+  $$('.anim-puff circle', s).forEach((n, i) => boucle(n, [{ scale: .3, opacity: 1, x: 0, offset: 0 }, { scale: 1.3, opacity: 0, x: -8, offset: .5 },
+    { scale: 1.3, opacity: 0, x: -8, offset: 1 }], { d: 1.8, yoyo: false, delay: i * .15 }));
+  $$('.anim-hop .puce', s).forEach((n, i) => boucle(n, [{ y: 0 }, { y: -7 }], { d: .2, r: rand(.2, .8), delay: i * .13 }));
+  $$('.anim-tears path', s).forEach((n, i) => boucle(n, [{ y: 0, opacity: 1 }, { y: 22, opacity: 0 }], { d: 1.1, e: 'in', yoyo: false, delay: i * .5 }));
+  $$('.anim-sweat path', s).forEach((n, i) => boucle(n, [{ y: 0 }, { y: 6 }], { d: .7, e: 'sine', delay: i * .25 }));
+  $$('.anim-cloud', s).forEach(n => boucle(n, [{ x: 0 }, { x: 6 }], { d: 1.4, e: 'sine' }));
+  $$('.anim-tummy', s).forEach(n => boucle(n, [{ rotation: 0 }, { rotation: 12 }], { d: .25, r: .8, o: [100, 160] }));
+  $$('.anim-bubble', s).forEach(n => boucle(n, [{ y: 0 }, { y: -4 }], { d: 1.2, e: 'sine' }));
+  Scope.run(() => { if (B.snd && (B.snd !== 'coeurvite' || game.revealed || !game.hidden)) gsap.delayedCall(.5, Scope.bind(() => sound(B.snd))); });
 }
 
 /* ====== Le plateau de soins (choisi pour chaque doudou) et la mallette d'examen (toujours complète) ====== */
@@ -305,7 +356,7 @@ function reveal() {
   game.revealed = true;
   showBobo(BOBO_ART[game.bobo](game.animal, game.zone));
   // il apparaît d'un petit « pop » (visible tout de suite, même si une image saute)
-  Scope.run(() => gsap.from(layer('bobo'), { scale: .6, svgOrigin: (game.zone ? P(game.zone) : [100, 100]).join(' '), duration: .4, ease: 'back.out(2)' }));
+  Scope.run(() => gsap.from(boboEl(), { scale: .6, transformOrigin: originIn(VB(svgEl()), ...(game.zone ? P(game.zone) : [100, 100])), duration: .4, ease: 'back.out(2)' }));
   const c = svgPt(...(game.zone ? P(game.zone) : [100, 100])); sparkle(c.x, c.y, 6);
   game.phase = 'soin'; armHelp();
 }
@@ -347,13 +398,13 @@ const CURE_SIZE = { calin: 18, couverture: 20, chapeau: 18, echarpe: 18, lunette
 
 // le bobo s'efface ; si un autre soin doit suivre, il pâlit seulement
 function healBobo(dur = .6) {
-  Scope.run(() => gsap.to(layer('bobo'), { opacity: isLast() ? 0 : .45, duration: dur }));
+  Scope.run(() => gsap.to(boboEl(), { opacity: isLast() ? 0 : .45, duration: dur }));
 }
 // fin d'un soin : le suivant, ou la fête
 function done() {
   if (isLast()) return happy();
   // le bobo est pâli quoi qu'il arrive au soin suivant (une image sautée ne doit pas le laisser vif)
-  if (+gsap.getProperty(layer('bobo'), 'opacity') > .45) { gsap.killTweensOf(layer('bobo'), 'opacity'); gsap.set(layer('bobo'), { opacity: .45 }); }
+  const b = boboEl(); if (+gsap.getProperty(b, 'opacity') > .45) { gsap.killTweensOf(b, 'opacity'); gsap.set(b, { opacity: .45 }); }
   game.step++; game.phase = 'soin';
   $$('.outil.utilise', plateauEl).forEach(n => n.classList.remove('utilise'));
   setFace(restFace()); armHelp();
@@ -422,7 +473,7 @@ const CURES = {
     later(.6, done);
   },
   pince(f, to) {
-    const e = $('.echarde', layer('bobo')) || {};
+    const e = $('.echarde', boboEl()) || {};
     Scope.run(() => fadeOut(gsap.timeline()
       .to(f, { scale: .85, duration: .15 })
       .add(() => setFace('aie'))
@@ -436,7 +487,7 @@ const CURES = {
     Scope.run(() => fadeOut(gsap.timeline()
       .to(f, { scale: .8, duration: .2 })
       .add(() => burst(to.x, to.y, SNOW, 7, 3.5))
-      .to(layer('bobo'), { scale: isLast() ? .5 : .75, svgOrigin: CURE_AT.glace().join(' '), duration: 1, ease: 'power1.inOut' })
+      .to(boboEl(), { scale: isLast() ? .5 : .75, transformOrigin: originIn(VB(svgEl()), ...CURE_AT.glace()), duration: 1, ease: 'power1.inOut' })
       .add(() => healBobo(.5), '<.4'), f)
       .add(Scope.bind(done), '+=.2'));
   },
@@ -508,7 +559,7 @@ const CURES = {
     Scope.run(() => fadeOut(gsap.timeline()
       .to(f, { rotation: -20, duration: .3 })
       .add(() => [0, .3, .6].forEach(d => later(d, () => burst(c.x + rand(-vm(8), vm(8)), c.y + rand(-vm(6), vm(10)), BUBBLE, 8, rand(4, 7)))))
-      .to($$('.puce', layer('bobo')), { y: -60, x: () => rand(-40, 40), opacity: 0, duration: .8, stagger: .1, ease: 'power1.in' }, '+=.2')
+      .to($$('.puce', boboEl()), { y: -60, x: () => rand(-40, 40), opacity: 0, duration: .8, stagger: .1, ease: 'power1.in' }, '+=.2')
       .add(() => healBobo(.5)), f)
       .add(Scope.bind(done), '+=.2'));
   },
@@ -542,9 +593,9 @@ const CURES = {
       .add(Scope.bind(done)));
   },
   /* --- ajoutés le 29/11/2026 --- */
-  tireTique(f, to) { geste(f, to, f => pull(f, $('.tique', layer('bobo')) || {}), { snd: 'pop' }); },
+  tireTique(f, to) { geste(f, to, f => pull(f, $('.tique', boboEl()) || {}), { snd: 'pop' }); },
   coupeOngles(f, to) {
-    const g = $$('.griffe path', layer('bobo'));
+    const g = $$('.griffe path', boboEl());
     geste(f, to, f => gsap.timeline().to(f, { scale: .8, duration: .12, repeat: 5, yoyo: true, onRepeat: () => sound('clic') })
       .to(g, { attr: { d: (i, n) => n.getAttribute('d').replace(/q[-\d. ]+$/, 'q0 2 0 3') }, duration: .4, stagger: .1 }, 0), { snd: 'clic' });
   },
@@ -570,7 +621,7 @@ const CURES = {
   shampoing(f, to) { geste(f, to, f => gsap.to(f, { rotation: -30, duration: .2, repeat: 3, yoyo: true }),
     { snd: 'bulles', fx: to => [0, .25, .5].forEach(d => later(d, () => burst(to.x + rand(-vm(6), vm(6)), to.y + rand(-vm(2), vm(4)), BUBBLE, 6, rand(3, 5)))) }); },
   peigne(f, to) {
-    const p = $$('.puce', layer('bobo'));
+    const p = $$('.puce', boboEl());
     geste(f, to, f => gsap.timeline().add(shake(f, 6, 5, .18))
       .to(p, { y: -50, x: () => rand(-40, 40), opacity: 0, duration: .7, stagger: .1, ease: 'power1.in' }, .2));
   },
@@ -627,8 +678,10 @@ const aide = window.TheaKit && TheaKit.help ? TheaKit.help({ into: $('.bar'), id
   : { arm() {}, stop() {} };
 if (aide.button) $('.bar .kit').after(aide.button);
 let helpTween = null;
+// une cible du voile, mesurée une fois par taille d'écran
+const still = get => { let k = '', v = null; return () => { const kk = innerWidth + 'x' + innerHeight; if (kk !== k) { k = kk; v = get(); } return v; }; };
 function clearHelp() {
-  if (helpTween) { helpTween.kill(); helpTween = null; }
+  if (helpTween) { helpTween.cancel(); helpTween = null; }
   $$('.outil').forEach(n => { n.classList.remove('aide'); gsap.set(n, { y: 0 }); });
   aide.stop();
 }
@@ -643,12 +696,23 @@ function showHelp() {
   if (!waiting() || helpTween) return;
   const t = helpTarget(); if (!t) return;
   t.classList.add('aide');
-  helpTween = gsap.to(t, { y: -vm(2), duration: .3, repeat: -1, yoyo: true, repeatDelay: .4, ease: 'power1.out' });
+  // il sautille (monte 0,3 s, attend 0,4 s, redescend, attend) : animation du navigateur sur `translate`, l'outil et son ombre
+  // sont rastérisés une fois (GSAP sur y le repeignait à chaque image) ; le Draggable garde `transform`
+  const [kf, T] = allerRetour({ translate: '0 0' }, { translate: `0 ${-vm(2)}px` }, .3, .4, 'out');
+  helpTween = t.animate(kf, { duration: T * 1000, iterations: Infinity });
   // projecteur + main du kit qui emmène l'outil sur le bobo (Alban, 07/12/2026 : l'aide doit se voir)
   if (!window.TheaKit || !TheaKit.show) return;
-  const spot = () => { const g = layer('bobo'), r = g && g.getBoundingClientRect();
-    return r && r.width > 4 && r.height > 4 && game.zone ? g : animalEl; };
-  TheaKit.show({ on: [t, spot], from: t, to: spot, pad: 1.5 });
+  // trous du voile figés (recalculés seulement si l'écran tourne) : l'outil sautille et le bobo pulse, le voile plein écran
+  // ne doit pas être redessiné à chaque image pour les suivre (FRAMEWORK § 17)
+  const tool = still(() => { const r = t.getBoundingClientRect(), dy = parseFloat(getComputedStyle(t).translate.split(' ')[1]) || 0;
+    return { x: r.left, y: r.top - dy, w: r.width, h: r.height }; });
+  const spot = still(() => {
+    const rs = [layer('bobo'), ...$$('.boucle > *', boboEl())].map(n => n.getBoundingClientRect()).filter(r => r.width && r.height);
+    const u = rs.length && { x: Math.min(...rs.map(r => r.left)), y: Math.min(...rs.map(r => r.top)), r: Math.max(...rs.map(r => r.right)), b: Math.max(...rs.map(r => r.bottom)) };
+    const box = u && u.r - u.x > 4 && u.b - u.y > 4 && game.zone ? u : (r => ({ x: r.left, y: r.top, r: r.right, b: r.bottom }))(animalEl.getBoundingClientRect());
+    return { x: box.x, y: box.y, w: box.r - box.x, h: box.b - box.y };
+  });
+  TheaKit.show({ on: [tool, spot], from: tool, to: spot, pad: 1.5 });
 }
 // une tape sur le doudou relance l'attente (elle s'intéresse) et le fait réagir
 animalEl.addEventListener('pointerdown', () => {

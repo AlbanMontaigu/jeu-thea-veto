@@ -47,7 +47,7 @@ const server = http.createServer((req, res) => {
     const S = () => page.evaluate(() => ({ phase: game.phase, round: game.round, animal: game.animal, bobo: game.bobo, zone: game.zone, level: game.level,
       hidden: game.hidden, revealed: game.revealed, step: game.step, soins: game.soins, refus: game.refus, vus: game.vus,
       carnet: game.carnet.length, last: (game.carnet[game.carnet.length - 1] || {}).t,
-      boboOp: +getComputedStyle(document.querySelector('#animal g.bobo')).opacity,
+      boboOp: +getComputedStyle(document.querySelector('#animal .calque-bobo')).opacity, // le bobo et ses calques animés
       tray: [...document.querySelectorAll('#plateau .outil')].map(n => n.dataset.tool),
       faux: document.querySelectorAll('.faux, .croix, .erreur, .nope').length }));
     const waitFor = (fn, arg, t = 8000) => page.waitForFunction(fn, arg, { timeout: t }).then(() => true).catch(() => false);

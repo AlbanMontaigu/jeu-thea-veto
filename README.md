@@ -60,6 +60,11 @@ Ce qu'elle apprend : l'empathie, les parties du corps, chercher avant de soigner
 - Mise en page téléphone et tablette, portrait et paysage : table + doudou au plus grand dans leur case, outils en colonnes sur le côté (paysage) ou en rangées en bas (portrait), mallette en rangée en portrait ; boutons et outils ≥ 44 px ; rien ne défile ; tout se recalcule à la rotation.
 - À regarder sur la tablette et le téléphone : la taille du doudou, la lisibilité des bobos sur la peluche, les oreilles du cochon (refaites, tombantes sur le côté).
 
+## Fluidité sur la tablette (11/12/2026)
+
+- Mesuré pour la Redmi Pad 2 (`perf-check`) : au repos 120 → 0 tuile repeinte/s, aide 👆 404 → 20, en jeu 194 → 56 ; rendu identique (captures à ≤ 1 % près).
+- Le bobo qui pulse, tremble, pleure… est animé par le navigateur sur de petits calques : le doudou (dégradés, poil) n'est plus repeint à chaque image. La bande du haut garde son verre dépoli, cuit une fois pour toutes.
+
 ## Développement
 
 Voir `CLAUDE.md` (fichiers, contrat d'un bobo, règles du moteur, tests, mise en ligne).
