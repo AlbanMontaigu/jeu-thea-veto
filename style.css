@@ -7,20 +7,20 @@ html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; over
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
 /* --bar : hauteur de la bande ; --btn : boutons de la bande (≥ 44 px au téléphone) */
 body { --bar: calc(max(13vmin, 56px) + max(9px, 1.4vmin)); --btn: max(9vmin, 44px); --pad: 2vmin; --gap: 2vmin;
-  height: 100vh; height: 100dvh; display: grid; grid-template-rows: var(--bar) minmax(0, 1fr);
+  height: 100vh; height: 100dvh; display: grid; grid-template-rows: calc(var(--bar) + var(--sat, 0px)) minmax(0, 1fr);
   background: #cfe9df url(art/bg-l.webp) center 100% / cover no-repeat;
   font-family: system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
 @media (orientation: portrait) { body { background-image: url(art/bg-p.webp); } }
 .hidden { display: none !important; }
 
 /* ---------- Bande du haut ---------- */
-.bar { position: relative; display: flex; align-items: center; gap: max(1.4vmin, 4px); padding: 0 max(2vmin, 6px); min-width: 0;
+.bar { position: relative; display: flex; align-items: center; gap: max(1.4vmin, 4px); padding: var(--sat, 0px) calc(max(2vmin, 6px) + var(--sar, 0px)) 0 calc(max(2vmin, 6px) + var(--sal, 0px)); min-width: 0;
   --tk-size: var(--btn); --tk-help-size: max(12vmin, 46px);
   box-shadow: 0 .4vmin 1.2vmin rgba(60, 90, 80, .12); isolation: isolate; }
 /* verre dépoli : le décor flouté une fois pour toutes (même fond, même place que body) sous un voile blanc. Un backdrop-filter
    recalculait l'écran entier hors écran à chaque image sur la tablette (FRAMEWORK § 17). */
 .bar::before { content: ""; position: absolute; left: 0; top: 0; width: 100%; height: 100vh; height: 100dvh; z-index: -2; pointer-events: none;
-  background: #cfe9df url(art/bg-l.webp) center 100% / cover no-repeat; filter: blur(3px); clip-path: inset(0 0 calc(100% - var(--bar)) 0); }
+  background: #cfe9df url(art/bg-l.webp) center 100% / cover no-repeat; filter: blur(3px); clip-path: inset(0 0 calc(100% - var(--bar) - var(--sat, 0px)) 0); }
 @media (orientation: portrait) { .bar::before { background-image: url(art/bg-p.webp); } }
 .bar::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
   background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)); }
@@ -33,9 +33,11 @@ body { --bar: calc(max(13vmin, 56px) + max(9px, 1.4vmin)); --btn: max(9vmin, 44p
 body { --outil: max(18vmin, 50px); }
 body[data-niveau="2"] { --outil: max(16vmin, 48px); }
 body[data-niveau="3"] { --outil: max(14.5vmin, 46px); }
-.cabinet { position: relative; display: grid; gap: var(--gap); padding: var(--pad); min-height: 0; min-width: 0; }
+/* zones sûres (barres Android, kit --sat/--sab…) : le fond passe dessous, le cabinet s'en écarte */
+.cabinet { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
+  padding: var(--pad) calc(var(--pad) + var(--sar, 0px)) calc(var(--pad) + var(--sab, 0px)) calc(var(--pad) + var(--sal, 0px)); }
 @media (orientation: landscape) {
-  body { --outil-max: calc((100dvh - var(--bar) - 2 * var(--pad) - 4vmin - 3 * var(--gap) - 4vmin) / 4); }
+  body { --outil-max: calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 4vmin - 3 * var(--gap) - 4vmin) / 4); }
   .outil { width: min(var(--outil), var(--outil-max)); height: min(var(--outil), var(--outil-max)); }
   .cabinet { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "table tools"; }
   body.examen .cabinet { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "mallette table tools"; }
@@ -115,4 +117,4 @@ body.examen .mallette { display: grid; }
 .flyer svg, .spark svg, .zoom svg { width: 100%; height: 100%; display: block; }
 
 /* date du build (kit) tout en haut à droite de l'écran : le contenu de la bande commence sous elle (--bar compte sa hauteur) */
-.bar { padding-top: calc(.5vmin + max(9px, 1.4vmin)); }
+.bar { padding-top: calc(.5vmin + max(9px, 1.4vmin) + var(--sat, 0px)); }
