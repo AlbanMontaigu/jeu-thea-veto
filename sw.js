@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'veto-20261213-2257-47ed9a';
+const VERSION = 'veto-20261214-0024-b4a70f';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js', './vendor/confetti.browser.js',
@@ -10,7 +10,7 @@ const FILES = [
   './sounds/spray.wav', './sounds/bulles.wav', './sounds/dodo.wav', './sounds/glace.wav', './sounds/toux.wav', './sounds/coeur.wav',
   './sounds/coeurvite.wav', './sounds/zoom.wav', './sounds/clic.wav',
   './art/bg-l.webp', './art/bg-p.webp', './art/table-haut.webp', './art/pied-g.webp', './art/pied-d.webp',
-  './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {
@@ -18,8 +18,9 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
+  // seulement les caches de CE jeu (« <jeu>-<build> ») : tous les jeux partagent l'origine thea.montaigu.org (14/12/2026)
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== VERSION && k.split('-')[0] === VERSION.split('-')[0]).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
