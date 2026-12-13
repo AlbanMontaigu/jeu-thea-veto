@@ -1,6 +1,6 @@
 # Le vétérinaire des doudous
 
-Jeu pour Théa (3 ans), sur tablette, sans texte ni voix : https://veto.montaigu.org (derrière Cloudflare Access).
+Jeu pour Théa (3 ans), sur tablette, sans texte ni voix : https://thea.montaigu.org/veto/ (derrière Cloudflare Access).
 
 ## Le jeu
 

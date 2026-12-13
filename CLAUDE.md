@@ -1,6 +1,6 @@
 # Le vétérinaire des doudous
 
-https://veto.montaigu.org — un doudou arrive sur la table d'examen avec un bobo. Niveau 1 : le bobo se voit, un soin. Niveau 2 : il montre seulement un indice (la partie qui fait mal rougit en pulsant avec des traits « aïe », il se gratte, tousse, tremble… ; jamais de patte volante : 2 bras à l'épaule, 2 jambes devant, `.bras` levés à la fête), on l'examine avec la **mallette** (loupe, stéthoscope, lampe, thermomètre) : une bulle grossie montre le vrai bobo, ou « tout va bien » ; puis on soigne. Niveau 3 : examen + parfois deux soins dans l'ordre, plus de leurres. Une tape, ou glisser l'outil sur lui. Guéri : il danse, fait son cri, puis s'en va. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
+https://thea.montaigu.org/veto/ — un doudou arrive sur la table d'examen avec un bobo. Niveau 1 : le bobo se voit, un soin. Niveau 2 : il montre seulement un indice (la partie qui fait mal rougit en pulsant avec des traits « aïe », il se gratte, tousse, tremble… ; jamais de patte volante : 2 bras à l'épaule, 2 jambes devant, `.bras` levés à la fête), on l'examine avec la **mallette** (loupe, stéthoscope, lampe, thermomètre) : une bulle grossie montre le vrai bobo, ou « tout va bien » ; puis on soigne. Niveau 3 : examen + parfois deux soins dans l'ordre, plus de leurres. Une tape, ou glisser l'outil sur lui. Guéri : il danse, fait son cri, puis s'en va. Mauvais outil = il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Règles, contenu, état : `README.md`.
 
 ## Fichiers (où chercher)
 
@@ -94,16 +94,17 @@ Théa, **3 ans**, sur tablette. Elle ne lit pas.
 - Commits en français, messages courts et parlants. Dépôts publics : jamais de secret, jamais `deploy.py` (local, gitignoré).
 
 ### Mise en ligne sur Coolify → FRAMEWORK § 11
-Tous les sites tournent sur **Coolify (Dedibox), projet `thea`**, derrière Cloudflare Access `*.montaigu.org`. **Un `git push` ne met jamais en ligne** (pas de webhook). Se lance **depuis le Mac mini** (les scripts passent par l'accès SSH root à la Dedibox ; l'API HTTP de Coolify répond 403, ne pas l'essayer).
+**Une seule appli installable** (14/12/2026) : l'accueil https://thea.montaigu.org et chaque jeu en sous-chemin **https://thea.montaigu.org/<jeu>/** (plus de sous-domaine par jeu). Seul l'accueil a un manifeste ; un jeu n'en a pas, son `sw.js` ne touche qu'à ses caches (`<jeu>-<build>`), ses chemins sont relatifs. Tous les sites tournent sur **Coolify (Dedibox), projet `thea`**, derrière Cloudflare Access `*.montaigu.org`. **Un `git push` ne met jamais en ligne** (pas de webhook). Se lance **depuis le Mac mini** (les scripts passent par l'accès SSH root à la Dedibox ; l'API HTTP de Coolify répond 403, ne pas l'essayer).
 
 Deux modes, selon le site (la commande exacte est dans la partie propre au jeu, plus haut) :
-- **Coolify construit depuis GitHub** (cuisine, habille, veto, dessine) : tests verts → `python3 ../jeux-thea/tools/build.py .` → commit → `git push` → `python3 ~/.openclaw/scripts/coolify-deploy.py <app>`. Le script attend la fin et affiche `✅ Déploiement terminé` ; il déploie **le dernier commit poussé**, donc un oubli de push = ancienne version en ligne.
+- **Coolify construit depuis GitHub** (cuisine, habille, veto, dessine, potager, chat, bulles) : tests verts → `python3 ../jeux-thea/tools/build.py .` → commit → `git push` → `python3 ~/.openclaw/scripts/coolify-deploy.py <app>`. Le script attend la fin et affiche `✅ Déploiement terminé` ; il déploie **le dernier commit poussé**, donc un oubli de push = ancienne version en ligne.
 - **Script local `deploy.py`** (accueil `jeux-thea`, `cherche`) : tests verts → `build.py` → commit → `git push` (sauvegarde) → `python3 deploy.py`. Il empaquette les fichiers de sa liste `FILES` (un nouveau fichier servi doit y entrer) et refuse si le numéro de build n'est pas à jour.
 
 Vérifier (un `curl` public tombe sur la page Access, 302, ça ne prouve rien) :
+- `node ../jeux-thea/tools/live-check.js --only <jeu>` : le jeu en ligne sous `/<jeu>/` (sans erreur console ni 404, SW de portée `/<jeu>/`, pas de manifeste propre) ; sans `--only` : l'accueil (manifeste, icônes, liens) + tous les jeux.
 - `python3 ~/.openclaw/scripts/coolify-deploy.py --list` : nom, uuid et statut de chaque app.
 - `python3 ~/.openclaw/scripts/dedibox.py exec "docker ps --format '{{.Image}} {{.Status}}' | grep <uuid>"` : en mode GitHub, l'image porte le **SHA du commit** déployé (`<uuid>:<sha>`), à comparer à `git rev-parse HEAD`. En mode `deploy.py` (tag `latest`), regarder un fichier dans le conteneur (`docker exec <conteneur> grep … /usr/share/nginx/html/index.html`).
 - Côté tablette, le kit affiche 🔄 si le numéro de build du serveur a changé. La date du build est **tout en haut à droite** dans tous les jeux (Alban, 13/12/2026) : un jeu laisse ce coin libre (test `node ../jeux-thea/tools/kit-build-corner-check.js --only <jeu>`).
 
-Hors de portée d'une session de jeu (c'est le travail de Clawd) : créer l'app Coolify d'un nouveau jeu, l'ingress cloudflared, le CNAME, l'accès Cloudflare. Un nouveau jeu sans app Coolify → le demander, ne pas improviser.
+Hors de portée d'une session de jeu (c'est le travail de Clawd) : créer l'app Coolify d'un nouveau jeu (domaine `https://thea.montaigu.org/<jeu>`, routage par chemin ; plus d'ingress cloudflared ni de CNAME par jeu). Un nouveau jeu sans app Coolify → le demander, ne pas improviser.
 <!-- COMMUN:FIN -->
