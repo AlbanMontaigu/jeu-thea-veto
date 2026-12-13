@@ -1,4 +1,4 @@
-// Captures d'écran pour relecture : node tools/shot.js [dossier] → un PNG par cas (indice, bulle d'examen, bobo) en paysage, + portrait, téléphone, carnet.
+// Captures d'écran pour relecture : node tools/shot.js [dossier] → un PNG par cas (indice, bulle d'examen, bobo) en paysage, + portrait, téléphone
 const path = require('path'), fs = require('fs'), http = require('http');
 const { chromium } = require('playwright-core');
 const ROOT = path.resolve(__dirname, '..');
@@ -38,9 +38,7 @@ const server = http.createServer((req, res) => {
         await p.evaluate(() => { $$('.bras', animalEl).forEach(n => gsap.set(n, { rotation: 0 })); gsap.globalTimeline.resume(); }); }
     }
     if (tag === 'paysage') {
-      await p.evaluate(() => { game.carnet = [{ a: 'chien', t: 'pansement', r: 5 }, { a: 'chat', t: 'linge', r: -8 }, { a: 'lapin', t: 'calin', r: 0 }, { a: 'cochon', t: 'pince', r: 10 }, { a: 'souris', t: 'bain', r: 3 }]; openCarnet(); });
-      await p.waitForTimeout(150); await p.screenshot({ path: path.join(OUT, 'carnet.png') });
-      await p.evaluate(() => { closeCarnet(); setFace('content'); }); await p.screenshot({ path: path.join(OUT, 'content.png') });
+      await p.evaluate(() => { setFace('content'); }); await p.screenshot({ path: path.join(OUT, 'content.png') });
     }
     await p.close();
   }

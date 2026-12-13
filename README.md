@@ -40,7 +40,7 @@ Les 25 bobos et leurs soins (11 ajoutés le 29/11/2026, chacun avec un soin nouv
 | tique (oreille) | aïe à l'oreille → loupe : tique | tire-tique qui tourne (→ désinfectant) |
 | froid | tremble → thermomètre tout bas, flocons | écharpe autour du cou (→ tasse chaude) |
 
-Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis laisse un **tampon** (sa tête + l'outil principal) qui file dans le **carnet de santé** (bouton bleu en haut à droite, 24 derniers tampons).
+Une tape sur l'outil suffit ; le glisser sur le doudou marche aussi. Guéri, il sourit, danse, tourne sur lui-même et fait son cri, puis s'en va et le doudou suivant arrive.
 
 Aide seulement sur demande : bouton main 👆 dans la bande du haut (kit commun). Après 10 s sans rien, seul ce bouton bouge ; une tape dessus entoure de jaune l'outil attendu (examen ou soin), qui sautille jusqu'au prochain geste.
 

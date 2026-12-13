@@ -33,7 +33,7 @@ const ZONES = {
 /* Les bobos. Contrat d'un bobo (le moteur ne lit que ça) :
    zone   : où il a mal (ou zones : une au hasard parmi la liste), pour le dessin et les soins posés dessus ;
    soins  : outils de soin DANS L'ORDRE (niveau 3 : tous ; niveaux 1 et 2 : seulement main) ;
-   main   : le soin principal (celui du tampon), par défaut soins[0] ;
+   main   : le soin principal (niveaux 1-2), par défaut soins[0] ;
    hint   : l'indice qu'il montre tant qu'on n'a pas examiné (art.js HINT_ART), niveaux 2 et 3 ;
    exam   : { outil d'examen: endroit } qui révèlent le bobo (art.js ZOOM_ART[bobo]) ; sans exam = bobo visible ;
    snd    : bruitage du bobo (sounds/), joué quand il se montre et au stéthoscope (jamais indispensable).
@@ -90,7 +90,6 @@ const LEVELS = {
 
 const SETTINGS = {
   aideS: 10,        // s sans rien faire → le bouton d'aide 👆 bouge (l'aide ne vient jamais seule)
-  carnetMax: 24,     // tampons montrés dans le carnet (les plus récents)
   // décor peint (fond `cover` calé en bas) : [largeur, hauteur, ligne du sol (bas de la plinthe) en fraction de la hauteur]
   sol: { l: [1920, 1047, .86], p: [1080, 1925, .84] },
   solPied: .25,      // les pieds de la table se posent à ce quart de la profondeur du parquet (rallongés s'il le faut)

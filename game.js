@@ -1,7 +1,7 @@
 /* ====== Le vétérinaire des doudous : moteur ======
    Un doudou arrive avec un bobo (visible au niveau 1, sinon un indice : on l'examine avec la mallette pour le révéler).
    On choisit les bons soins sur le plateau, dans l'ordre (une tape, ou glisser sur lui) : chaque soin se joue (CURES),
-   puis il sourit, danse, fait son cri, laisse un tampon dans le carnet, s'en va.
+   puis il sourit, danse, fait son cri, s'en va.
    Mauvais outil : il secoue gentiment la tête, l'outil revient. Mauvais examen : la bulle montre « tout va bien ». Jamais de « faux ».
    Pile (docs/FRAMEWORK.md § 2, 6) : GSAP (Draggable, timelines, delayedCall), Howler, canvas-confetti. */
 gsap.registerPlugin(Draggable, MotionPathPlugin);
@@ -20,8 +20,7 @@ const hitTest = (x, y, target, pad = 30) => {
   const r = target.getBoundingClientRect();
   return x > r.left - pad && x < r.right + pad && y > r.top - pad && y < r.bottom + pad;
 };
-const fx = $('#fx'), animalEl = $('#animal'), plateauEl = $('#plateau'), malletteEl = $('#mallette'), carnetBtn = $('#carnet-btn'),
-  carnetEl = $('#carnet'), compteEl = $('#carnet-compte');
+const fx = $('#fx'), animalEl = $('#animal'), plateauEl = $('#plateau'), malletteEl = $('#mallette');
 
 /* ====== Portée d'une manche (gsap.context, FRAMEWORK § 6.8) ====== */
 const Scope = {
@@ -104,7 +103,6 @@ const game = {
   revealed: false,   // l'examen l'a montré
   soins: [], step: 0, // soins à faire dans l'ordre, et où on en est
   round: 0, lastAnimal: null, lastBobo: null,
-  carnet: [],        // [{a, t}] tampons gardés sur la tablette
   refus: 0,          // soins refusés cette manche (pour les tests)
   vus: 0,            // examens qui n'ont rien trouvé cette manche (pour les tests)
   forced: null,      // #a=chien&b=coupure&z=patte
@@ -632,13 +630,13 @@ const CURES = {
   chapeau(f, to) { pose(f, to, CHAPEAU, { snd: 'ding', from: { y: -40 } }); },
 };
 
-/* ====== Guéri : il sourit, danse, fait son cri, puis le tampon ====== */
+/* ====== Guéri : il sourit, danse, fait son cri, puis s'en va ====== */
 function happy() {
   game.phase = 'fete';
   $$('.outil.utilise').forEach(n => n.classList.remove('utilise'));
   setFace('content');
   const c = centerOf(animalEl), a = ANIMALS[game.animal], bras = $$('.bras', animalEl);
-  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(stamp) })
+  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(leave) })
     .to(bras, { rotation: i => i ? -120 : 120, svgOrigin: i => bras[i].dataset.o, duration: .25, ease: 'back.out(2)' }, 0)   // bras en l'air
     .to(animalEl, { y: -vm(7), rotation: -8, duration: .22, yoyo: true, repeat: 1, ease: 'power1.out', transformOrigin: '50% 100%' })
     .to(animalEl, { y: -vm(7), rotation: 8, duration: .22, yoyo: true, repeat: 1, ease: 'power1.out' })
@@ -648,20 +646,6 @@ function happy() {
     .to(animalEl, { y: -vm(5), duration: .2, yoyo: true, repeat: 3, ease: 'power1.out' })
     .to(bras, { rotation: 0, duration: .25 }, '-=.2')
     .set(animalEl, { rotation: 0 }));
-}
-
-/* Le doudou laisse son tampon : il s'imprime au milieu, puis file dans le carnet. */
-function stamp() {
-  const tool = mainOf(game.bobo), tilt = Math.round(rand(-12, 12));
-  const s = el('div', 'tampon', STAMP(game.animal, tool, tilt)); fx.appendChild(s);
-  const c = centerOf(animalEl), target = centerOf(carnetBtn);
-  game.carnet.push({ a: game.animal, t: tool, r: tilt }); saveCarnet();
-  sound('tampon');
-  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(leave) })
-    .set(s, { x: c.x, y: c.y, xPercent: -50, yPercent: -50 })
-    .from(s, { scale: 2.2, opacity: 0, duration: .25, ease: 'power3.in' })
-    .to(s, { duration: .8, x: target.x, y: target.y, scale: .25, ease: 'power2.in' }, '+=.6')
-    .add(() => { s.remove(); drawCarnetCount(); bump(carnetBtn); sparkle(target.x, target.y, 6); sound('ding'); }));
 }
 
 function leave() {
@@ -720,30 +704,6 @@ animalEl.addEventListener('pointerdown', () => {
   sound('pop'); bump(animalEl);
 });
 
-/* ====== Carnet de santé ====== */
-function loadCarnet() {
-  try { game.carnet = JSON.parse(localStorage.getItem('veto.carnet') || '[]').filter(e => ANIMALS[e.a] && TOOL_ICON[e.t]); } catch (e) { game.carnet = []; }
-}
-function saveCarnet() { try { localStorage.setItem('veto.carnet', JSON.stringify(game.carnet.slice(-200))); } catch (e) { /* pas grave */ } }
-function drawCarnetCount() {
-  const n = game.carnet.length;
-  compteEl.replaceChildren(...Array.from({ length: Math.min(n, 5) }, () => el('span', 'pt')));
-  compteEl.dataset.n = n;
-}
-function openCarnet() {
-  const page = $('.page', carnetEl);
-  const list = game.carnet.slice(-SETTINGS.carnetMax);
-  page.replaceChildren(...list.map(e => el('div', 'case', STAMP(e.a, e.t, e.r || 0))),
-    ...Array.from({ length: Math.max(0, 8 - list.length) }, () => el('div', 'case vide')));
-  carnetEl.classList.remove('hidden');
-  gsap.fromTo($('.livre', carnetEl), { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .35, ease: 'back.out(2)' });
-  gsap.from($$('.case:not(.vide)', page), { scale: 0, duration: .3, stagger: .04, ease: 'back.out(2.5)' });
-  sound('pop');
-}
-function closeCarnet() { carnetEl.classList.add('hidden'); }
-carnetBtn.addEventListener('click', openCarnet);
-carnetEl.addEventListener('click', closeCarnet);
-
 /* ====== Niveau (1, 2, 3 pastilles dans la bande du haut ; gardé sur la tablette) ====== */
 const niveauxEl = $('.niveaux');
 function drawLevels() {
@@ -777,7 +737,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 
 if (window.TheaKit) { TheaKit.dock($('.bar .kit')); if (TheaKit.buildIn) TheaKit.buildIn($('.bar')); }
-$('.icone', carnetBtn).innerHTML = CARNET_ICON;
 buildMallette();
 // la table posée au sol : ses pieds descendent jusqu'au parquet du décor (fond `cover` calé en bas, SETTINGS.sol)
 function poseTable() {
@@ -787,7 +746,7 @@ function poseTable() {
   sc.style.setProperty('--pied', Math.max(0, pieds - sc.getBoundingClientRect().bottom).toFixed(1) + 'px');
 }
 new ResizeObserver(poseTable).observe($('.table-zone'));
-loadCarnet(); drawCarnetCount();
+try { localStorage.removeItem('veto.carnet'); } catch (e) { /* ancien carnet de santé, retiré */ }
 window.addEventListener('hashchange', () => { readHash(); drawLevels(); startRound(); });
 readHash(); drawLevels();
 startRound();

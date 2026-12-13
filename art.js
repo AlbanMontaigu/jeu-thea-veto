@@ -6,7 +6,7 @@
    - HINT_ART[indice](animal, zone) : l'indice avant l'examen (la zone rougit et pulse, il se gratte, tousse, tremble… ; jamais de membre en plus)
    - ZOOM_ART[bobo](animal, outil) / ZOOM_OK[outil](animal) : ce que montre la bulle d'examen (viewBox 0 0 100 100)
    - TOOL_ICON[outil] : icônes du plateau et de la mallette (viewBox 0 0 100 100)
-   - PLASTER, BANDAGE, LINGE, BLANKET : soins posés ; STAMP(animal, outil) : tampon du carnet ; STAR, NOTE, ZZZ, BUBBLE */
+   - PLASTER, BANDAGE, LINGE, BLANKET : soins posés ; STAR, NOTE, ZZZ, BUBBLE */
 
 /* Couleurs : mix(a, b, t) mélange deux teintes #rrggbb ; tint / shade éclaircit / assombrit (volumes peints en dégradés). */
 function mix(c1, c2, t) {
@@ -16,7 +16,7 @@ function mix(c1, c2, t) {
 const tint = (c, t) => mix(c, '#ffffff', t), shade = (c, t) => mix(c, '#2b1a10', t);
 
 /* Définitions partagées (dégradés par doudou, grain de la peluche, yeux) : un seul <svg> invisible dans la page,
-   les dessins y renvoient par url(#…). Ainsi le tampon, les captures et chaque manche gardent les mêmes couleurs. */
+   les dessins y renvoient par url(#…). Ainsi les captures et chaque manche gardent les mêmes couleurs. */
 function artDefs() {
   Object.entries(ANIMALS).forEach(([k, v]) => { v.id = k; }); // le dessin retrouve ses dégradés par l'id
   const rg = (id, c0, c1, c2, cx = .38, cy = .3) => `<radialGradient id="${id}" cx="${cx}" cy="${cy}" r=".78">
@@ -82,7 +82,7 @@ const TAILS = {
   string: a => tailStroke('M146 196 Q188 204 188 178 Q188 156 172 150', a, 5, a.inner),
 };
 
-/* La tête (aussi pour le tampon) : oreilles, tête, couture, museau, nez (ou groin du cochon) */
+/* La tête : oreilles, tête, couture, museau, nez (ou groin du cochon) */
 function HEAD(a) {
   const e = edgeOf(a);
   const nose = a.snout
@@ -468,22 +468,7 @@ const PLASTER = (x, y) => `<g class="plaster" data-x="${x}" data-y="${y}"><g tra
   <rect x="-20" y="-8" width="40" height="16" rx="8" fill="#f6c99a" stroke="#c98d55" stroke-width="1.5"/>
   <rect x="-7" y="-7" width="14" height="14" rx="3" fill="#fbe7d1"/></g></g>`;
 
-/* Tampon du carnet : la tête du doudou content + l'outil qui l'a soigné, à l'encre */
-function STAMP(id, tool, tilt = 0) {
-  const a = ANIMALS[id];
-  return `<svg viewBox="0 0 120 120" class="stamp-svg"><g transform="rotate(${tilt} 60 60)">
-    <circle cx="60" cy="60" r="54" fill="#fff" stroke="${a.dark}" stroke-width="5" stroke-dasharray="7 4"/>
-    <g transform="translate(18 14) scale(.42)">
-      ${HEAD(a)}${FACES.content()}</g>
-    <g transform="translate(66 66) scale(.36)">${TOOL_ICON[tool].replace('<svg viewBox="0 0 100 100">', '').replace(/<\/svg>$/, '')}</g>
-    <g fill="${a.dark}" opacity=".55"><circle cx="26" cy="92" r="5"/><circle cx="19" cy="83" r="2.6"/><circle cx="25" cy="80" r="2.6"/><circle cx="32" cy="83" r="2.6"/></g>
-  </g></svg>`;
-}
-
 const STAR = c => `<svg viewBox="0 0 100 100"><path d="M50 5 L61 38 L96 38 L68 59 L79 93 L50 72 L21 93 L32 59 L4 38 L39 38Z" fill="${c}" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>`;
 const NOTE = c => `<svg viewBox="0 0 100 100"><path d="M38 78 V22 L80 12 V66" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   <ellipse cx="28" cy="78" rx="14" ry="11" fill="${c}"/><ellipse cx="70" cy="68" rx="14" ry="11" fill="${c}"/></svg>`;
 const HEART = c => `<svg viewBox="0 0 100 100"><path d="M50 88 C10 62 6 36 22 22 C36 10 48 20 50 30 C52 20 64 10 78 22 C94 36 90 62 50 88Z" fill="${c}"/></svg>`;
-const CARNET_ICON = `<svg viewBox="0 0 100 100"><rect x="18" y="10" width="64" height="80" rx="8" fill="#5fa8e8" stroke="#2f6fa8" stroke-width="4"/>
-  <rect x="18" y="10" width="12" height="80" rx="4" fill="#2f6fa8"/>
-  <path d="M56 34 v24 M44 46 h24" stroke="#fff" stroke-width="9" stroke-linecap="round"/></svg>`;

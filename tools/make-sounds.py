@@ -63,7 +63,6 @@ for k in range(4):
 calin = mix(sweep(523, 523, .9, .25, harm=(1, 3), r=.7), silence(.15) + sweep(659, 659, .75, .22, harm=(1, 3), r=.7),
             silence(.3) + sweep(784, 784, .6, .2, harm=(1, 3), r=.7))
 scratch = noise(.12, .4, .5) + noise(.1, .3, .5)
-tampon = mix(noise(.12, .7, .08), sweep(140, 70, .15, .6))
 gargouille = mix(sweep(90, 160, .7, .45, harm=(1, 2, 3), shape=lambda t: .5 + .5 * math.sin(t * 18), r=.3), noise(.7, .08, .03))
 snif = noise(.12, .3, .6) + silence(.1) + noise(.18, .35, .6)
 
@@ -101,7 +100,7 @@ for k in range(5):
 zoom = sweep(300, 1200, .3, .3, harm=(1, 2), shape=lambda t: t * t)
 clic = noise(.02, .6, .9) + silence(.03) + tone(1400, .05, .2)
 
-for name, s in dict(pop=pop, ding=ding, non=non, bip=bip, gloup=gloup, calin=calin, scratch=scratch, tampon=tampon,
+for name, s in dict(pop=pop, ding=ding, non=non, bip=bip, gloup=gloup, calin=calin, scratch=scratch,
                     gargouille=gargouille, snif=snif, chien=chien, chat=chat, lapin=lapin, ours=ours, cochon=cochon, souris=souris,
                     spray=spray, bulles=bulles, dodo=dodo, glace=glace, toux=toux, coeur=coeur, coeurvite=coeurvite, zoom=zoom, clic=clic).items():
     write(name, s)

@@ -2,10 +2,10 @@
 //  - bobo caché (niveaux 2-3) : un soin avant d'examiner → il secoue la tête ; un mauvais examen → la bulle « tout va bien »,
 //    rien de « faux », l'outil revient, le bobo reste caché ; le bon examen (tape ou glisser) → le bobo est révélé ;
 //  - un mauvais soin → refusé, l'outil revient, le bobo reste ; deux soins : le 2e d'abord → refusé (ordre) ;
-//  - les bons soins dans l'ordre (tape ou glisser) → guéri, un tampon de plus (avec l'outil principal), un nouveau doudou ;
+//  - les bons soins dans l'ordre (tape ou glisser) → guéri, il fait la fête, un nouveau doudou ;
 //  - le pansement se pose sur la bonne partie du corps ; le niveau se choisit aux pastilles et reste gardé ;
 //  - mise en page (plateau le plus chargé, niveau 3, et niveaux 1-2) : bande, mallette, doudou, plateau et outils ne se
-//    chevauchent pas, outils ≥ 12 vmin et dans l'écran, bouton 👆 ≥ 12 vmin dans la bande ; le carnet s'ouvre et se referme ;
+//    chevauchent pas, outils ≥ 12 vmin et dans l'écran, bouton 👆 ≥ 12 vmin dans la bande ;
 //  - aide : rien ne brille tout seul, après 10 s seul le bouton 👆 bouge, une tape dessus fait briller le bon outil.
 // node tools/play-check.js [--only coupure,echarde:2] [--size 1280x800,...] [--layout] (mise en page seule)
 // Les parties se jouent à la première taille ; la mise en page à toutes. Dernière ligne : VERDICT: OK|FAIL.
@@ -46,7 +46,6 @@ const server = http.createServer((req, res) => {
     const use = async (tool, byDrag) => byDrag ? dragTo(`.outil[data-tool="${tool}"]`, await C('#animal')) : tap(`.outil[data-tool="${tool}"]`);
     const S = () => page.evaluate(() => ({ phase: game.phase, round: game.round, animal: game.animal, bobo: game.bobo, zone: game.zone, level: game.level,
       hidden: game.hidden, revealed: game.revealed, step: game.step, soins: game.soins, refus: game.refus, vus: game.vus,
-      carnet: game.carnet.length, last: (game.carnet[game.carnet.length - 1] || {}).t,
       boboOp: +getComputedStyle(document.querySelector('#animal .calque-bobo')).opacity, // le bobo et ses calques animés
       tray: [...document.querySelectorAll('#plateau .outil')].map(n => n.dataset.tool),
       faux: document.querySelectorAll('.faux, .croix, .erreur, .nope').length }));
@@ -90,10 +89,10 @@ const server = http.createServer((req, res) => {
           if (!inside(r, box)) out.push(`outil ${o.dataset.tool} déborde de sa case`);
           tools.slice(i + 1).forEach(p => { if (inter(r, R(p))) out.push(`outils ${o.dataset.tool} ∩ ${p.dataset.tool}`); }); });
         document.querySelectorAll('.tk-help').forEach(e => e.style.animation = 'none');   // dandinement du bouton d'aide : mesurer au repos
-        document.querySelectorAll('.bar .niveau, #carnet-btn, .bar .tk-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
+        document.querySelectorAll('.bar .niveau, .bar .tk-btn').forEach(n => { if (!inside(R(n), R(document.querySelector('.bar')))) out.push('bouton hors de la bande'); });
         const hb = document.querySelector('.bar .tk-help'); if (!hb || Math.min(R(hb).width, R(hb).height) < 12 * vmin - 1) out.push('bouton 👆 absent ou < 12 vmin');
         const de = document.documentElement; if (de.scrollWidth > innerWidth + 1 || de.scrollHeight > innerHeight + 1) out.push(`la page défile (${de.scrollWidth}x${de.scrollHeight})`);
-        document.querySelectorAll('.bar .niveau, #carnet-btn, .bar .tk-btn, .outil').forEach(n => { if (vis(n.parentElement) && Math.min(R(n).width, R(n).height) < 44 - .5) out.push(`cible < 44 px (${n.dataset.tool || n.className})`); });
+        document.querySelectorAll('.bar .niveau, .bar .tk-btn, .outil').forEach(n => { if (vis(n.parentElement) && Math.min(R(n).width, R(n).height) < 44 - .5) out.push(`cible < 44 px (${n.dataset.tool || n.className})`); });
         const tz = R(document.querySelector('.table-zone')), an = R(document.querySelector('#animal'));
         if (an.left < tz.left - 1 || an.right > tz.right + 1 || an.top < tz.top - 1) out.push('le doudou déborde de sa case');
         const a = R(document.querySelector('#animal')); if (a.left < 0 || a.right > innerWidth) out.push('doudou coupé sur le côté'); if (a.top < R(document.querySelector('.bar')).bottom - 1 || a.bottom > innerHeight) out.push('doudou hors de sa case');
@@ -111,7 +110,7 @@ const server = http.createServer((req, res) => {
       await go('a=chat&b=triste&n=3'); await waitReady();
       await page.setViewportSize({ width: h, height: w }); await page.waitForTimeout(150);
       const rot = await page.evaluate(() => { const R = n => n.getBoundingClientRect(), out = [];
-        document.querySelectorAll('.outil, #animal, #carnet-btn').forEach(n => { const r = R(n); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(n.dataset.tool || n.id); });
+        document.querySelectorAll('.outil, #animal').forEach(n => { const r = R(n); if (r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(n.dataset.tool || n.id); });
         return out; });
       rot.forEach(m => fail(`après rotation : ${m} hors écran`));
       await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(100);
@@ -194,8 +193,6 @@ const server = http.createServer((req, res) => {
       }
       if (!ok) continue;
       s = await S();
-      if (s.carnet !== s0.carnet + 1) fail(`${tag} : carnet ${s0.carnet} → ${s.carnet} (attendu +1)`);
-      if (s.last !== main) fail(`${tag} : tampon avec ${s.last} (attendu ${main})`);
       played++;
     }
 
@@ -223,14 +220,8 @@ const server = http.createServer((req, res) => {
     if (!lvOk) fail('la pastille du niveau 2 ne change pas de niveau');
     else if (!await page.evaluate(() => game.hidden)) fail('niveau 2 : le doudou devrait avoir un bobo à examiner');
 
-    // le carnet
-    await tap('#carnet-btn'); await page.waitForTimeout(100);
-    const nb = await page.evaluate(() => ({ open: !document.querySelector('#carnet').classList.contains('hidden'),
-      stamps: document.querySelectorAll('#carnet .case:not(.vide)').length, n: game.carnet.length }));
-    if (!nb.open) fail('le carnet ne s\'ouvre pas');
-    if (nb.stamps !== Math.min(nb.n, 24)) fail(`carnet : ${nb.stamps} tampons affichés pour ${nb.n} soins`);
-    await tapAt(5, h - 5); await page.waitForTimeout(50);
-    if (!await page.evaluate(() => document.querySelector('#carnet').classList.contains('hidden'))) fail('le carnet ne se referme pas');
+    // le carnet de santé a disparu, et l'ancien est effacé de la tablette
+    if (await page.evaluate(() => !!document.querySelector('#carnet, #carnet-btn') || localStorage.getItem('veto.carnet') !== null)) fail('carnet de santé encore là');
     errs.forEach(e => fail(`erreur JS : ${e}`));
     await page.close();
   }

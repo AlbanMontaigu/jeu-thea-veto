@@ -26,12 +26,6 @@ body { --bar: max(13vmin, 56px); --btn: max(9vmin, 44px); --pad: 2vmin; --gap: 2
   background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .55)); }
 .bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
 .bar .tk-build, .bar .tk-build.tk-build-in { position: absolute; right: 1vmin; bottom: .2vmin; margin: 0; transform: none; font-size: max(8px, 1.2vmin); }
-.carnet-btn { position: relative; margin-left: auto; flex: none; display: flex; align-items: center; justify-content: center;
-  height: max(10vmin, 48px); width: max(12vmin, 44px); border-radius: 3vmin; background: #fff; box-shadow: 0 .6vmin 0 rgba(0, 0, 0, .12); cursor: pointer; }
-.carnet-btn .icone { width: 78%; height: 78%; display: block; }
-.carnet-btn .icone svg { width: 100%; height: 100%; display: block; }
-.compte { position: absolute; left: 0; right: 0; bottom: 4%; display: flex; justify-content: center; gap: 2px; pointer-events: none; }
-.compte .pt { width: max(1.6vmin, 6px); height: max(1.6vmin, 6px); border-radius: 50%; background: #ff5c7a; box-shadow: 0 0 0 1.5px #fff; }
 
 /* ---------- Le cabinet ----------
    paysage : [mallette] | table | plateau ; portrait : la table, puis la mallette (en rangée), puis le plateau.
@@ -110,25 +104,13 @@ body.examen .mallette { display: grid; }
 .niveau span { width: max(1.8vmin, 7px); height: max(1.8vmin, 7px); border-radius: 50%; background: #c0504d; }
 .niveau.on { opacity: 1; background: #fff; box-shadow: 0 0 0 .5vmin #c0504d, 0 .5vmin 0 rgba(0, 0, 0, .12); }
 
-/* ---------- Le carnet de santé ---------- */
-.carnet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(40, 60, 55, .45); }
-.livre { width: min(92vw, 150vmin); max-height: 86vh; overflow: auto; background: #fffdf5; border-radius: 3vmin;
-  border-left: 3vmin solid #5fa8e8; box-shadow: 0 2vmin 4vmin rgba(0, 0, 0, .25); padding: 3vmin; }
-.page { display: grid; grid-template-columns: repeat(auto-fill, minmax(18vmin, 1fr)); gap: 2.5vmin;
-  background-image: repeating-linear-gradient(transparent 0 6vmin, #e3ecf5 6vmin calc(6vmin + 2px)); }
-.case { aspect-ratio: 1; }
-.case svg { width: 100%; height: 100%; display: block; }
-.case.vide { border: .5vmin dashed #c9d6e2; border-radius: 50%; }
-
 /* ---------- Effets ---------- */
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
-.flyer, .spark, .tampon, .zoom { position: absolute; left: 0; top: 0; }
+.flyer, .spark, .zoom { position: absolute; left: 0; top: 0; }
 /* particules et dessins qui volent : un petit calque chacun, rastérisé une fois, déplacé par le GPU (FRAMEWORK § 17) */
-#fx > .flyer, #fx > .spark, #fx > .tampon { will-change: transform, opacity; }
+#fx > .flyer, #fx > .spark { will-change: transform, opacity; }
 /* ombre de la bulle d'examen : un disque à box-shadow sous le dessin (même flou que l'ancien drop-shadow du rond,
    mais calculé d'un coup, sans passe hors écran à chaque image quand le dedans bouge) */
 .zoom { isolation: isolate; }
 .zoom::before { content: ""; position: absolute; inset: 2%; z-index: -1; border-radius: 50%; box-shadow: 0 .8vmin .8vmin rgba(0, 0, 0, .2); }
 .flyer svg, .spark svg, .zoom svg { width: 100%; height: 100%; display: block; }
-.tampon { width: 30vmin; height: 30vmin; }
-.tampon svg { width: 100%; height: 100%; filter: drop-shadow(0 .6vmin .6vmin rgba(0, 0, 0, .2)); }
