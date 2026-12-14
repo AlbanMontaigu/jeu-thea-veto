@@ -662,8 +662,8 @@ const aide = window.TheaKit && TheaKit.help ? TheaKit.help({ into: $('.bar'), id
   : { arm() {}, stop() {} };
 if (aide.button) $('.bar .kit').after(aide.button);
 let helpTween = null;
-// une cible du voile, mesurée une fois par taille d'écran
-const still = get => { let k = '', v = null; return () => { const kk = innerWidth + 'x' + innerHeight; if (kk !== k) { k = kk; v = get(); } return v; }; };
+// une cible du voile, mesurée une fois par taille d'écran (et à chaque recalcul de mise en page du kit : zones sûres)
+const still = get => { let k = '', v = null; return () => { const kk = innerWidth + 'x' + innerHeight + 'x' + (window.TheaKit && TheaKit.layouts ? TheaKit.layouts() : 0); if (kk !== k) { k = kk; v = get(); } return v; }; };
 function clearHelp() {
   if (helpTween) { helpTween.cancel(); helpTween = null; }
   $$('.outil').forEach(n => { n.classList.remove('aide'); gsap.set(n, { y: 0 }); });
